@@ -48,7 +48,8 @@ def main():
     ap.add_argument("--test", default="test_h256")
     ap.add_argument("--train", default="train_h256")
     ap.add_argument("--write", choices=["none", "best", "all"], default="none")
-    ap.add_argument("--only", default=None, help="оценить только этот файл чекпойнта (например model.pt)")
+    ap.add_argument("--only", nargs="*", default=None, help="оценить только эти файлы чекпойнтов (например model.pt model_step58560.pt)")
+    ap.add_argument("--every", type=int, default=0, help=">0: из model_step*.pt брать каждый N-й (плюс последний и model.pt)")
     ap.add_argument("--dump-train", action="store_true")
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--tokens", type=int, default=16000)
@@ -61,16 +62,20 @@ def main():
     Te = load(a.test) if a.write != "none" else None
     for run in a.runs:
         args = run_args(run)
-        cx, cxf, ext = bool(args.get("cx", False)), args.get("cx_file"), args.get("extra_c")
-        vstore = Store(with_cx(V, a.val, cxf, False, ext), torch.device("cpu"), args["hist"], cx)
+        cx, cxf, ext, cols = bool(args.get("cx", False)), args.get("cx_file"), args.get("extra_c"), args.get("cx_cols")
+        vstore = Store(with_cx(V, a.val, cxf, False, ext, cols), torch.device("cpu"), args["hist"], cx)
         n_cx = int(vstore.c_x.shape[1]) if vstore.c_x is not None else 0
         model = build_model(args, n_cx).to(dev)
         cks = sorted((RUNS / run).glob("model*.pt"), key=ckpt_order)
         if a.only:
-            cks = [c for c in cks if c.name == a.only]
+            cks = [c for c in cks if c.name in a.only]
+        if a.every > 0:
+            steps = [c for c in cks if c.name.startswith("model_step")]
+            keep = set(steps[a.every - 1::a.every]) | set(steps[-1:]) | {c for c in cks if c.name == "model.pt"}
+            cks = [c for c in cks if c in keep]
         res, best = [], None
         pdir = RUNS / run / "preds"
-        tstore = Store(with_cx(Te, a.test, cxf, False, ext), torch.device("cpu"), args["hist"], cx) if Te is not None else None
+        tstore = Store(with_cx(Te, a.test, cxf, False, ext, cols), torch.device("cpu"), args["hist"], cx) if Te is not None else None
         for ck in cks:
             t0 = time.time()
             model.load_state_dict(torch.load(ck, weights_only=True, map_location=dev))
@@ -99,7 +104,7 @@ def main():
                 pt = predict(model, tstore, dev, amp, a.batch, a.tokens)
                 keys(Te).select("feed_id", "item_id").with_columns(pred=pl.Series(pt)).write_parquet(RUNS / run / "test_pred_fp32.parquet")
             if a.dump_train:
-                Tr = load(a.train, cx_file=cxf, extra=ext)
+                Tr = load(a.train, cx_file=cxf, extra=ext, cx_cols=cols)
                 tl = predict(model, Store(Tr, torch.device("cpu"), args["hist"], cx), dev, amp, a.batch, a.tokens)
                 np.save(RUNS / run / "train_logits.npy", tl.astype(np.float32))
                 del Tr

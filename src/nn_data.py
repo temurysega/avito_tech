@@ -80,20 +80,22 @@ def pack(split, stride=1, hmax=H_MAX):
           f"t={time.time() - t0:.0f}s -> {out}", flush=True)
 
 
-def load(name, mmap=False, cx_file=None, extra=None):
+def load(name, mmap=False, cx_file=None, extra=None, cx_cols=None):
     """mmap=True: массивы не копируются в RAM процесса (несколько процессов на одной машине делят page cache).
     cx_file: подменить признаки популярности c_x вариантом из nn_cache/<name>/alt/<cx_file>.npy."""
     d = CACHE / name
     D = {p.stem: np.load(p, mmap_mode="r" if mmap else None) for p in d.glob("*.npy")}
-    return with_cx(D, name, cx_file, mmap, extra)
+    return with_cx(D, name, cx_file, mmap, extra, cx_cols)
 
 
-def with_cx(D, name, cx_file, mmap=False, extra=None):
+def with_cx(D, name, cx_file, mmap=False, extra=None, cx_cols=None):
     """cx_file — другой вариант популярности вместо c_x; extra — доп. признаки кандидатов из alt/<имя>.npy, дописываются к c_x."""
-    if cx_file or extra:
+    if cx_file or extra or cx_cols:
         D = dict(D)
     if cx_file:
         D["c_x"] = np.load(CACHE / name / "alt" / f"{cx_file}.npy", mmap_mode="r" if mmap else None)
+    if cx_cols:  # ослабленная популярность: только выбранные столбцы c_x (например 5 — ограниченный счётчик показов)
+        D["c_x"] = np.ascontiguousarray(np.asarray(D["c_x"])[:, list(cx_cols)])
     if extra:
         D["c_x"] = np.concatenate([np.asarray(D["c_x"])] + [np.load(CACHE / name / "alt" / f"{e}.npy") for e in extra], 1)
     return D
