@@ -1,0 +1,24 @@
+# Волна 2 (после исправления точности: выходные головы в fp32, чекпойнт и val-скоры каждые ¼ эпохи).
+# Волна 1 остановлена через 23 минуты без единой оценки: её выбор чекпойнтов шёл по bf16-скорам с ничьими.
+# Все — 2 эпохи на всём train, почти-дубликаты, сид 0. C = --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4.
+# Раунд 1 — разделение эффектов PAL / aux / LR (план эксперта):
+w2_base|--dup
+w2_combo|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4
+w2_pal|--dup --pal
+w2_combo_pal|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --pal
+w2_lr025|--dup --lr-muon 0.005 --lr-adam 3e-4
+w2_combo_noaux|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --aux-w0 0 --aux-w1 0
+# Раунд 2 — вклад каждой части C и что сверху:
+w2_noaux|--dup --aux-w0 0 --aux-w1 0
+w2_combo_nocx|--dup --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4
+w2_combo_noema|--dup --cx --lr-muon 0.005 --lr-adam 3e-4
+w2_combo_wide|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --d 256 --blocks 3
+w2_combo_lr0125|--dup --cx --ema 0.999 --lr-muon 0.0025 --lr-adam 1.5e-4
+w2_combo_topk32|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --topk 32
+# Раунд 3:
+w2_combo_hist2|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --hist-layers 2
+w2_combo_approx|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --approx-w 0.2
+w2_combo_crop|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --crop 0.3
+w2_combo_drop2|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --drop 0.2
+w2_combo_auxtau50|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --aux-tau 50
+w2_combo_ls|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --ls 0.05

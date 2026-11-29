@@ -266,8 +266,11 @@ class Ranker2(nn.Module):
         c_pad = ~b["c_mask"]
         for blk in self.blocks:
             c = blk(c, c_pad, u, mem, mem_pad, mem_cos)
-        z = self.out_n(c)
-        return self.head(z).squeeze(-1), self.aux(z).squeeze(-1)
+        # выходные головы — строго в fp32: в bf16 близкие кандидаты получают одинаковый score (ничьи в 87% лент),
+        # а метрика считает ничьи пессимистично (позитив ниже негативов) — так терялось ~0.002…0.04 NDCG
+        with torch.autocast("cuda", enabled=False):
+            z = self.out_n(c.float())
+            return self.head(z).squeeze(-1), self.aux(z).squeeze(-1)
 
 
 # ================================================================ оптимизация
@@ -531,6 +534,8 @@ def main():
                            minutes=round((time.time() - t0) / 60, 1))
                 run_loss, n_loss = 0.0, 0
                 say(json.dumps(rep))
+                torch.save(model.state_dict(), out / f"model_step{step}.pt")  # чекпойнт каждой оценки — для переоценки и выбора
+                np.save(out / f"val_pred_step{step}.npy", pv.astype(np.float32))  # val-скоры каждой оценки — для ансамбля чекпойнтов
                 if rep["early"] > best[0]:
                     best = (rep["early"], rep)
                     torch.save(model.state_dict(), out / "model.pt")
@@ -546,7 +551,7 @@ def main():
     keys(Te).select("feed_id", "item_id").with_columns(pred=pl.Series(pt)).write_parquet(out / "test_pred.parquet")
     if a.dump_train:
         tl = predict(model, tstore, dev, amp_dtype, a.batch, a.tokens)
-        np.save(out / "train_logits.npy", tl.astype(np.float16))
+        np.save(out / "train_logits.npy", tl.astype(np.float32))  # fp32: без потери точности у учителя
     (out / "report.json").write_text(json.dumps({"args": vars(a), "best": best[1], "minutes": round((time.time() - t0) / 60, 1)},
                                                 indent=2, ensure_ascii=False), encoding="utf-8")
     say("BEST", json.dumps(best[1]))

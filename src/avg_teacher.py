@@ -47,7 +47,7 @@ def main():
     out = RUNS / a.name
     out.mkdir(parents=True, exist_ok=True)
     # масштаб: средний z-score; температура подбирается в лоссе ученика через softmax этих значений
-    np.save(out / "train_logits.npy", acc.astype(np.float16))
+    np.save(out / "train_logits.npy", acc.astype(np.float32))
     print("saved", out / "train_logits.npy")
 
 
