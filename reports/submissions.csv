@@ -4,3 +4,5 @@ date,file,public_ndcg,val_estimate,how_built,description
 2026-11-29,submissions/sub_v3.parquet,0.361256681,0.3730 (late; v1 + 0.0031),src/build_v3.py,v1 + активность объявления в историях других лент (w 0.1) + утечка поздних лент (w 2.0) + нейросеть (w 0.3)
 ,submissions/sub_v2_alt.parquet,не отправлялся,0.3698 (late),src/predict.py blend sub_v2_alt p2_tr64_binary_pos_pa nn_h32_pal --weights 0.6 0.4,запасной к v2
 ,submissions/sub_v3_safe.parquet,не отправлялся,v1 + 0.0007 (late),src/build_v3.py,v1 + нейросеть (w 0.1) без событий из будущего
+,submissions/sub_v5.parquet,не отправлялся,0.3822 all / 0.38299 late / 0.38149 early,src/build_v5.py,трансформер t2_s0 (эпоха 1; голова в fp32) + 0.3 компактного ранкера matched_full_v1; веса выбраны по early; на late = t2_s0
+,submissions/sub_v5_t2.parquet,не отправлялся,0.38193 all / 0.38301 late,src/build_v5.py,одиночный трансформер t2_s0 (эпоха 1; голова в fp32) — запасной/калибровочный

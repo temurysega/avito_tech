@@ -36,10 +36,12 @@ def main():
     ap.add_argument("--lr-muon", type=float, default=0.004)
     ap.add_argument("--batch", type=int, default=48)
     ap.add_argument("--tokens", type=int, default=6000)
+    ap.add_argument("--ckpt", default="model.pt", help="файл чекпойнта исходного прогона (например model_step58560.pt)")
     ap.add_argument("--time-check", action="store_true",
                     help="train only on val-early and write validation predictions only for val-late")
     a = ap.parse_args()
-    src = json.loads((RUNS / a.run / "report.json").read_text(encoding="utf-8"))["args"]
+    from reeval import run_args
+    src = run_args(a.run)  # report.json → args.json (остановленные прогоны) → стандартные аргументы
     dev = torch.device("cuda")
     amp = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
     out = RUNS / a.name
@@ -70,7 +72,7 @@ def main():
             torch.manual_seed(1000 * seed + k)
             model = Ranker2(src["d"], src["heads"], src["blocks"], src["hist_layers"], src["topk"], src["hist"], src["drop"],
                             dup=src.get("dup", False), n_cx=n_cx, pal=src.get("pal", False)).to(dev)
-            model.load_state_dict(torch.load(RUNS / a.run / "model.pt", weights_only=True))
+            model.load_state_dict(torch.load(RUNS / a.run / a.ckpt, weights_only=True))
             mu, ad = split_params(model)
             opt_m, opt_a = Muon(mu, lr=a.lr_muon), torch.optim.AdamW(ad, lr=a.lr_adam, weight_decay=0.01)
             scaler = torch.amp.GradScaler(enabled=amp == torch.float16)
