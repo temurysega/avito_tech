@@ -204,9 +204,12 @@ class Retrieval(nn.Module):
 
 
 class Ranker2(nn.Module):
-    def __init__(self, d=192, heads=4, blocks=2, hist_layers=1, topk=16, h_use=256, drop=0.1, n_num=12, dup=False, n_cx=0):
+    def __init__(self, d=192, heads=4, blocks=2, hist_layers=1, topk=16, h_use=256, drop=0.1, n_num=12, dup=False, n_cx=0, pal=False):
         super().__init__()
         self.h_use, self.dup, self.n_cx = h_use, dup, n_cx
+        if pal:  # поправка на позицию показа (только при обучении): logit = rel(x) + b(pos)
+            self.pos_bias = nn.Embedding(301, 1)
+            nn.init.zeros_(self.pos_bias.weight)
         n_num = n_num + (6 if dup else 0) + n_cx
         self.item = nn.Linear(128, d)
         self.user = nn.Linear(128, d)
@@ -305,7 +308,7 @@ class Muon(torch.optim.Optimizer):
 def split_params(model):
     muon, adam = [], []
     for name, p in model.named_parameters():
-        if p.ndim == 2 and not name.startswith(("head.", "aux.", "cat.", "et.", "es.", "rec.")) and "embed" not in name:
+        if p.ndim == 2 and not name.startswith(("head.", "aux.", "cat.", "et.", "es.", "rec.", "pos_bias.")) and "embed" not in name:
             muon.append(p)
         else:
             adam.append(p)
@@ -385,6 +388,7 @@ def main():
     ap.add_argument("--hist", type=int, default=256)
     ap.add_argument("--drop", type=float, default=0.1)
     ap.add_argument("--dup", action="store_true", help="признаки почти-дубликатов внутри ленты")
+    ap.add_argument("--pal", action="store_true", help="поправка на позицию показа в train: logit = rel + b(pos), на инференсе только rel")
     ap.add_argument("--cx", action="store_true", help="готовые признаки популярности nn_cache/*/c_x.npy (src/pop_feats.py)")
     ap.add_argument("--epochs", type=float, default=2)
     ap.add_argument("--batch", type=int, default=64, help="лент в батче")
@@ -437,7 +441,7 @@ def main():
     say(f"train feeds={len(tr_idx)} cands={int(tstore.c_len_np.sum())} data on {a.data_device}; val feeds={vstore.n}; amp={amp_dtype}")
 
     n_cx = int(tstore.c_x.shape[1]) if tstore.c_x is not None else 0
-    model = Ranker2(a.d, a.heads, a.blocks, a.hist_layers, a.topk, a.hist, a.drop, dup=a.dup, n_cx=n_cx).to(dev)
+    model = Ranker2(a.d, a.heads, a.blocks, a.hist_layers, a.topk, a.hist, a.drop, dup=a.dup, n_cx=n_cx, pal=a.pal).to(dev)
     mu, ad = split_params(model)
     opt_m = Muon(mu, lr=a.lr_muon, wd=a.wd)
     opt_a = torch.optim.AdamW(ad, lr=a.lr_adam, weight_decay=a.wd)
@@ -482,7 +486,8 @@ def main():
                 cnt = b["c_mask"].sum(-1, keepdim=True).clamp(min=1).float()
                 t = (1 - a.ls) * t + a.ls * b["c_mask"].float() / cnt
             aux_w = a.aux_w0 + (a.aux_w1 - a.aux_w0) * min(1.0, step / max(1, total))
-            loss = (listwise(s, t, b["c_mask"])[keep].mean() + aux_w * listwise(sa, ta, b["c_mask"]).mean())
+            s_tr = s.float() + model.pos_bias(b["c_pos"].long().clamp(0, 300)).squeeze(-1) if a.pal else s
+            loss = (listwise(s_tr, t, b["c_mask"])[keep].mean() + aux_w * listwise(sa, ta, b["c_mask"]).mean())
             if a.approx_w > 0:
                 loss = loss + a.approx_w * approx_ndcg_loss(s, b["c_y"], b["c_mask"], a.approx_tau)
             if not torch.isfinite(loss):

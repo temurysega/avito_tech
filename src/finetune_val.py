@@ -69,7 +69,7 @@ def main():
         for k in range(1 if a.time_check else a.folds):
             torch.manual_seed(1000 * seed + k)
             model = Ranker2(src["d"], src["heads"], src["blocks"], src["hist_layers"], src["topk"], src["hist"], src["drop"],
-                            dup=src.get("dup", False), n_cx=n_cx).to(dev)
+                            dup=src.get("dup", False), n_cx=n_cx, pal=src.get("pal", False)).to(dev)
             model.load_state_dict(torch.load(RUNS / a.run / "model.pt", weights_only=True))
             mu, ad = split_params(model)
             opt_m, opt_a = Muon(mu, lr=a.lr_muon), torch.optim.AdamW(ad, lr=a.lr_adam, weight_decay=0.01)
