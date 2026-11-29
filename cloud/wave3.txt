@@ -4,15 +4,17 @@ w3_feednorm|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --feed-norm
 w3_retdiff|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --ret-diff
 w3_auxcool|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --aux-tau 10 --aux-sched cool
 # feedrel и auxcool_mask первый раз упали по памяти (ошибка счёта слотов в очереди) — перезапуск
+# парный контроль HLLM и ориентир ранкера — вперёд, чтобы проверка готовых весов закончилась как можно раньше
+w3_hllm_rand|--arch hllm --hllm-init random --hllm-hist 64 --lr-llm 5e-5 --dup --cx --lr-muon 0.005 --lr-adam 3e-4 --batch 64 --data-device cpu --max-feeds 150000
+w3_sub150k|--dup --cx --lr-muon 0.005 --lr-adam 3e-4 --batch 64 --data-device cpu --max-feeds 150000
 w3_feedrel|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --feed-rel
 w3_auxcool_mask|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --aux-tau 10 --aux-sched cool --aux-mask-contig
+w3_traj|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --extra-c c_traj
 # HSTU-ранжирование (4 слоя, 256), те же признаки, одинаковый вес лент — парный контроль w3_feednorm
 w3_hstu|--arch hstu --hstu-layers 4 --d 256 --dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --feed-norm
 # Проверка готовых весов (план эксперта): одинаковые 150 тыс. лент train, 2 эпохи; энкодер LLaMA 1.1B предобученный против случайного
 # при одинаковом наборе обучаемых слоёв и lr; плюс наш ранкер на тех же лентах как ориентир. Данные train — в RAM (на карте только модель).
 w3_hllm_pre|--arch hllm --hllm-init pretrained --hllm-hist 64 --lr-llm 5e-5 --dup --cx --lr-muon 0.005 --lr-adam 3e-4 --batch 64 --data-device cpu --max-feeds 150000
-w3_hllm_rand|--arch hllm --hllm-init random --hllm-hist 64 --lr-llm 5e-5 --dup --cx --lr-muon 0.005 --lr-adam 3e-4 --batch 64 --data-device cpu --max-feeds 150000
-w3_sub150k|--dup --cx --lr-muon 0.005 --lr-adam 3e-4 --batch 64 --data-device cpu --max-feeds 150000
 # co-visitation по корзинам эмбеддингов (покрытие 85–89% кандидатов, 99% лент) и признак энкодера траектории
 w3_covis|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --extra-c c_covis_lsh
 # пара «популярность в нейросети да/нет» и EMA (уже запущены)
