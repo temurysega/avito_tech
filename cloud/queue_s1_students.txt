@@ -1,0 +1,6 @@
+# Пилот учеников (план эксперта): учитель = среднее t4_s0 + t5_pal (6 эпох), цель 0.5 клики + 0.5 softmax учителя, T=1.
+# Одинаковые сиды и входы; 6 эпох против 10, каждая со своим затуханием lr в конце. Оценка каждые ¼ эпохи.
+s6_a|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --teacher teach_t45 --teacher-w 0.5 --seed 10 --epochs 6 --evals 24
+s10_a|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --teacher teach_t45 --teacher-w 0.5 --seed 10 --epochs 10 --evals 40
+s6_b|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --teacher teach_t45 --teacher-w 0.5 --seed 11 --epochs 6 --evals 24
+s10_b|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --teacher teach_t45 --teacher-w 0.5 --seed 11 --epochs 10 --evals 40

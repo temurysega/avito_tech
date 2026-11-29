@@ -244,6 +244,7 @@ class Ranker2(nn.Module):
                  ret_diff=False, feed_rel=False):
         super().__init__()
         self.h_use, self.dup, self.n_cx, self.feed_rel = h_use, dup, n_cx, feed_rel
+        self.n_heads, self.p_drop = heads, drop
         if pal:  # поправка на позицию показа (только при обучении): logit = rel(x) + b(pos)
             self.pos_bias = nn.Embedding(301, 1)
             nn.init.zeros_(self.pos_bias.weight)
@@ -263,6 +264,29 @@ class Ranker2(nn.Module):
         self.aux = nn.Linear(d, 1)
 
     def forward(self, b):
+        e = self.embed(b)
+        c, u, ht, S, cv, hv = e["c"], e["u"], e["ht"], e["S"], e["cv"], e["hv"]
+        seq = torch.cat([u[:, None], ht], 1)
+        mem_pad = torch.cat([torch.zeros_like(b["h_mask"][:, :1]), ~b["h_mask"]], 1)
+        mem = self.hist_enc(seq, src_key_padding_mask=mem_pad)
+        c = self.retr(c, mem[:, 1:], S)
+        if self.rdiff is not None:
+            c = c + self.rdiff(cv, hv, S, b)
+        mem_cos = torch.cat([torch.zeros_like(S[:, :, :1]), S.clamp(min=-1)], -1)
+        c_pad = ~b["c_mask"]
+        for blk in self.blocks:
+            c = blk(c, c_pad, u, mem, mem_pad, mem_cos)
+        return self.heads(c)
+
+    def heads(self, c):
+        # выходные головы — строго в fp32: в bf16 близкие кандидаты получают одинаковый score (ничьи в 87% лент),
+        # а метрика считает ничьи пессимистично (позитив ниже негативов) — так терялось ~0.002…0.04 NDCG
+        with torch.autocast("cuda", enabled=False):
+            z = self.out_n(c.float())
+            return self.head(z).squeeze(-1), self.aux(z).squeeze(-1)
+
+    def embed(self, b):
+        """Признаки кандидатов (числовые, категория, вектор) и токены истории — общие для всех архитектур."""
         cv = F.normalize(b["c_vec"].float(), dim=-1)
         hv = F.normalize(b["h_vec"].float(), dim=-1)
         uv = F.normalize(b["user"].float(), dim=-1)
@@ -311,28 +335,125 @@ class Ranker2(nn.Module):
         H = b["h_vec"].shape[1]
         ht = (self.item(hv) * b["h_ok"][..., None] + self.cat(b["h_cat"].long().clamp(0, 63)) + self.et(b["h_et"].long().clamp(0, 15))
               + self.es(b["h_es"].long().clamp(0, 31)) + self.rec(torch.arange(H, device=cv.device).clamp(max=self.h_use - 1))[None])
-        seq = torch.cat([u[:, None], ht], 1)
-        mem_pad = torch.cat([torch.zeros_like(b["h_mask"][:, :1]), ~b["h_mask"]], 1)
-        mem = self.hist_enc(seq, src_key_padding_mask=mem_pad)
-        c = self.retr(c, mem[:, 1:], S)
-        if self.rdiff is not None:
-            c = c + self.rdiff(cv, hv, S, b)
-        mem_cos = torch.cat([torch.zeros_like(S[:, :, :1]), S.clamp(min=-1)], -1)
-        c_pad = ~b["c_mask"]
-        for blk in self.blocks:
-            c = blk(c, c_pad, u, mem, mem_pad, mem_cos)
-        # выходные головы — строго в fp32: в bf16 близкие кандидаты получают одинаковый score (ничьи в 87% лент),
-        # а метрика считает ничьи пессимистично (позитив ниже негативов) — так терялось ~0.002…0.04 NDCG
-        with torch.autocast("cuda", enabled=False):
-            z = self.out_n(c.float())
-            return self.head(z).squeeze(-1), self.aux(z).squeeze(-1)
+        return {"c": c, "u": u, "ht": ht, "S": S, "cv": cv, "hv": hv}
+
+
+class HSTULayer(nn.Module):
+    """Слой HSTU: U, V, Q, K = SiLU(Linear(LN(x))); внимание без softmax — SiLU(QK^T/√d + смещение по давности ключа),
+    нормированное на число доступных ключей; выход Linear(LN(A·V) ⊙ U) в остаток."""
+
+    def __init__(self, d, heads, drop, n_buckets=40):
+        super().__init__()
+        self.h, self.dh = heads, d // heads
+        self.n1, self.n2 = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.uvqk = nn.Linear(d, 4 * d)
+        self.o = nn.Linear(d, d)
+        self.drop = nn.Dropout(drop)
+        self.rab = nn.Parameter(torch.zeros(heads, n_buckets))
+
+    def forward(self, x, allowed, kb, n_keys):
+        B, L, d = x.shape
+        u, v, q, k = F.silu(self.uvqk(self.n1(x))).chunk(4, -1)
+        q = q.view(B, L, self.h, self.dh).transpose(1, 2)
+        k = k.view(B, L, self.h, self.dh).transpose(1, 2)
+        v = v.view(B, L, self.h, self.dh).transpose(1, 2)
+        s = q @ k.transpose(-1, -2) / math.sqrt(self.dh) + self.rab[:, kb].permute(1, 0, 2)[:, :, None, :].to(q.dtype)
+        a = F.silu(s) * allowed[:, None].to(s.dtype) / n_keys[:, None].to(s.dtype)
+        o = (a @ v).transpose(1, 2).reshape(B, L, d)
+        return x + self.drop(self.o(self.n2(o) * u))
+
+
+class HSTURanker(Ranker2):
+    """Ранжирование кандидатов в духе HSTU: последовательность [пользователь, история (от новых к старым), кандидаты];
+    контекст (пользователь + история) видит весь контекст, каждый кандидат — контекст и себя (не другие кандидаты:
+    нет зависимости от случайного состава/порядка ленты). Входные признаки — те же, что у Ranker2."""
+
+    def __init__(self, *args, hstu_layers=4, **kw):
+        super().__init__(*args, **kw)
+        del self.hist_enc, self.retr, self.blocks
+        self.rdiff = None
+        self.layers = nn.ModuleList([HSTULayer(self.out_n.normalized_shape[0], self.n_heads, self.p_drop) for _ in range(hstu_layers)])
+
+    def forward(self, b):
+        e = self.embed(b)
+        c, u, ht = e["c"], e["u"], e["ht"]
+        B, M, _ = c.shape
+        H = ht.shape[1]
+        x = torch.cat([u[:, None], ht, c], 1)
+        L = 1 + H + M
+        key_ok = torch.cat([torch.ones_like(b["h_mask"][:, :1]), b["h_mask"], b["c_mask"]], 1)
+        is_ctx = torch.arange(L, device=x.device) < 1 + H
+        eye = torch.eye(L, dtype=torch.bool, device=x.device)
+        allowed = (is_ctx[None, None, :] & key_ok[:, None, :]) | (eye[None] & key_ok[:, :, None])
+        n_keys = allowed.sum(-1, keepdim=True).clamp(min=1).float()
+        hb = 1 + (torch.log2(torch.arange(H, device=x.device).float() + 1) * 4).long().clamp(max=32)
+        kb = torch.cat([torch.zeros(1, dtype=torch.long, device=x.device), hb,
+                        torch.full((M,), 34, dtype=torch.long, device=x.device)])[None].expand(B, L)
+        for lyr in self.layers:
+            x = lyr(x, allowed, kb, n_keys)
+        return self.heads(x[:, 1 + H:])
+
+
+class HLLMRanker(Ranker2):
+    """Пользовательский энкодер в архитектуре LLaMA 1.1B (предобученный на чужих последовательностях или случайный)
+    поверх последних hllm_hist событий истории: векторы событий → обучаемая проекция 128→2048 (масштаб как у эмбеддингов
+    токенов) + тип и источник события; вектор пользователя = состояние после последнего события. Кандидат — те же признаки,
+    что у Ranker2; скор = голова по [кандидат, пользователь, их произведение]. Схема оценки одинакова для обеих инициализаций."""
+
+    def __init__(self, *args, hllm_init="random", hllm_ckpt=None, hllm_hist=64, **kw):
+        super().__init__(*args, **kw)
+        from hllm_user import UserLLM, load_user_llm
+        d = self.out_n.normalized_shape[0]
+        del self.hist_enc, self.retr, self.blocks
+        self.rdiff = None
+        import os
+        self.llm = UserLLM(256, 2, 4, 2, 512) if os.environ.get("HLLM_TINY") else UserLLM()  # HLLM_TINY — только для локальной проверки кода
+        tok_rms = 0.016
+        if hllm_init == "pretrained":
+            sd, tok_rms = load_user_llm(hllm_ckpt)
+            missing, unexpected = self.llm.load_state_dict(sd, strict=False)
+            assert not missing and not unexpected, (missing[:3], unexpected[:3])
+        self.register_buffer("tok_rms", torch.tensor(float(tok_rms)))
+        self.hllm_hist = hllm_hist
+        D = self.llm.d
+        self.l_in = nn.Linear(128, D)
+        self.l_et_embed, self.l_es_embed = nn.Embedding(16, D), nn.Embedding(32, D)
+        nn.init.zeros_(self.l_et_embed.weight)
+        nn.init.zeros_(self.l_es_embed.weight)
+        self.u_out = nn.Linear(D, d)
+        self.mix = nn.Sequential(nn.Linear(3 * d, d), nn.GELU(), nn.Linear(d, d))
+
+    def forward(self, b):
+        e = self.embed(b)
+        c, hv = e["c"], e["hv"]
+        B = c.shape[0]
+        T = min(self.hllm_hist, hv.shape[1])
+        nb = b["h_mask"][:, :T].sum(-1)
+        ar = torch.arange(T, device=c.device)
+        valid = ar[None] < nb[:, None]
+        src = (nb[:, None] - 1 - ar[None]).clamp(min=0)  # хронологически: позиция j = событие (n-1-j) от новых
+        xh = torch.gather(hv[:, :T], 1, src[..., None].expand(-1, -1, hv.shape[-1]))
+        et = torch.gather(b["h_et"][:, :T].long(), 1, src).clamp(0, 15)
+        es = torch.gather(b["h_es"][:, :T].long(), 1, src).clamp(0, 31)
+        x = self.l_in(xh)
+        x = x * torch.rsqrt(x.float().pow(2).mean(-1, keepdim=True) + 1e-8).to(x.dtype) * self.tok_rms.to(x.dtype)
+        x = (x + self.l_et_embed(et) + self.l_es_embed(es)) * valid[..., None]
+        hs = self.llm(x, valid)
+        last = hs[torch.arange(B, device=c.device), (nb - 1).clamp(min=0)] * (nb > 0)[:, None]
+        u = self.u_out(last)[:, None, :].expand_as(c)
+        return self.heads(c + self.mix(torch.cat([c, u, c * u], -1)))
 
 
 def build_model(args, n_cx):
     """Модель по словарю аргументов прогона (report.json / args.json) — для переоценки, дообучения и диагностики."""
     g = args.get
-    return Ranker2(g("d", 192), g("heads", 4), g("blocks", 2), g("hist_layers", 1), g("topk", 16), g("hist", 256), g("drop", 0.1),
-                   dup=g("dup", False), n_cx=n_cx, pal=g("pal", False), ret_diff=g("ret_diff", False), feed_rel=g("feed_rel", False))
+    kw = dict(dup=g("dup", False), n_cx=n_cx, pal=g("pal", False), ret_diff=g("ret_diff", False), feed_rel=g("feed_rel", False))
+    pos = (g("d", 192), g("heads", 4), g("blocks", 2), g("hist_layers", 1), g("topk", 16), g("hist", 256), g("drop", 0.1))
+    if g("arch", "ranker") == "hstu":
+        return HSTURanker(*pos, hstu_layers=g("hstu_layers", 4), **kw)
+    if g("arch", "ranker") == "hllm":
+        return HLLMRanker(*pos, hllm_init=g("hllm_init", "random"), hllm_ckpt=g("hllm_ckpt"), hllm_hist=g("hllm_hist", 64), **kw)
+    return Ranker2(*pos, **kw)
 
 
 # ================================================================ оптимизация
@@ -373,8 +494,8 @@ class Muon(torch.optim.Optimizer):
 def split_params(model):
     muon, adam = [], []
     for name, p in model.named_parameters():
-        if (p.ndim == 2 and not name.startswith(("head.", "aux.", "cat.", "et.", "es.", "rec.", "pos_bias.")) and "embed" not in name
-                and not name.startswith("rdiff.score")):
+        if (p.ndim == 2 and not name.startswith(("head.", "aux.", "cat.", "et.", "es.", "rec.", "pos_bias.", "llm.")) and "embed" not in name
+                and not name.startswith("rdiff.score") and not name.endswith(".rab")):
             muon.append(p)
         else:
             adam.append(p)
@@ -459,6 +580,13 @@ def main():
     ap.add_argument("--val", default="val_h256")
     ap.add_argument("--test", default="test_h256")
     ap.add_argument("--data-device", default="cpu", help="cpu или cuda: где держать train (на H100/A100 — cuda)")
+    ap.add_argument("--arch", choices=["ranker", "hstu", "hllm"], default="ranker",
+                    help="ranker — Ranker2; hstu — HSTU-ранжирование кандидатов; hllm — пользовательский энкодер LLaMA 1.1B")
+    ap.add_argument("--hllm-init", choices=["random", "pretrained"], default="random")
+    ap.add_argument("--hllm-ckpt", default="/workspace/hf/hllm/pytorch_model.bin")
+    ap.add_argument("--hllm-hist", type=int, default=64)
+    ap.add_argument("--lr-llm", type=float, default=5e-5, help="lr AdamW для слоёв энкодера LLaMA")
+    ap.add_argument("--hstu-layers", type=int, default=4)
     ap.add_argument("--d", type=int, default=192)
     ap.add_argument("--heads", type=int, default=4)
     ap.add_argument("--blocks", type=int, default=2)
@@ -539,7 +667,11 @@ def main():
     model = build_model(vars(a), n_cx).to(dev)
     mu, ad = split_params(model)
     opt_m = Muon(mu, lr=a.lr_muon, wd=a.wd)
-    opt_a = torch.optim.AdamW(ad, lr=a.lr_adam, weight_decay=a.wd)
+    llm_ids = {id(p) for n, p in model.named_parameters() if n.startswith("llm.")}
+    groups = [{"params": [p for p in ad if id(p) not in llm_ids], "base_lr": a.lr_adam}]
+    if llm_ids:  # энкодер LLaMA — своим lr
+        groups.append({"params": [p for p in ad if id(p) in llm_ids], "base_lr": a.lr_llm})
+    opt_a = torch.optim.AdamW(groups, lr=a.lr_adam, weight_decay=a.wd)
     say(f"params={sum(p.numel() for p in model.parameters()):,} (muon {sum(p.numel() for p in mu):,})")
     scaler = torch.amp.GradScaler(enabled=amp_dtype == torch.float16)
 
@@ -568,7 +700,7 @@ def main():
         for ids, b in prefetch(tstore, blist, dev):
             mult = lr_mult(step)
             for g in opt_a.param_groups:
-                g["lr"] = a.lr_adam * mult
+                g["lr"] = g.get("base_lr", a.lr_adam) * mult
             for g in opt_m.param_groups:
                 g["lr"] = a.lr_muon * mult
             if a.crop > 0:  # убираем часть негативов: модель видит ленты разной длины и состава
