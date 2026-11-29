@@ -1,0 +1,27 @@
+{
+  "args": {
+    "run": "t2_s0",
+    "name": "t2_s0_ft",
+    "val": "val_h256",
+    "test": "test_h256",
+    "folds": 5,
+    "seeds": 1,
+    "epochs": 2,
+    "lr_adam": 0.0002,
+    "lr_muon": 0.004,
+    "batch": 48,
+    "tokens": 6000,
+    "ckpt": "model.pt",
+    "time_check": false
+  },
+  "source": "t2_s0",
+  "best": {
+    "all": 0.37799,
+    "early": 0.37873,
+    "late": 0.37717,
+    "pub30": 0.386,
+    "priv70": 0.37455,
+    "late@30": 0.32013
+  },
+  "note": "val = OOF по фолдам пользователей"
+}

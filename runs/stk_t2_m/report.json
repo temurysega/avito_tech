@@ -1,0 +1,92 @@
+{
+ "args": {
+  "name": "stk_t2_m",
+  "runs": [
+   "t2_s0"
+  ],
+  "extra_runs": [
+   "matched_full_v1"
+  ],
+  "no_core": true,
+  "feats": "all",
+  "folds": 5,
+  "lr": 0.03,
+  "leaves": 31,
+  "min_leaf": 100,
+  "seed": 0,
+  "threads": 22
+ },
+ "feats": 72,
+ "stack": [
+  "t2_s0_z",
+  "t2_s0_raw",
+  "t2_s0_rk",
+  "matched_full_v1_z"
+ ],
+ "time_check": {
+  "rounds": 50,
+  "late_stack": 0.37475,
+  "late_ref": 0.38301,
+  "paired_late": {
+   "diff": -0.00826,
+   "ci95": [
+    -0.01152,
+    -0.00505
+   ],
+   "se": 0.00167,
+   "n_feeds": 6880
+  }
+ },
+ "oof": {
+  "all": 0.37575,
+  "early": 0.37599,
+  "late": 0.37548,
+  "pub30": 0.38389,
+  "priv70": 0.37226,
+  "late@30": 0.31799
+ },
+ "oof_ref": {
+  "all": 0.38193,
+  "early": 0.38095,
+  "late": 0.38301,
+  "pub30": 0.38822,
+  "priv70": 0.37923,
+  "late@30": 0.32758
+ },
+ "oof_paired_late": {
+  "diff": -0.00752,
+  "ci95": [
+   -0.01064,
+   -0.00426
+  ],
+  "se": 0.00163,
+  "n_feeds": 6880
+ },
+ "oof_paired_early": {
+  "diff": -0.00495,
+  "ci95": [
+   -0.00787,
+   -0.00188
+  ],
+  "se": 0.00151,
+  "n_feeds": 7543
+ },
+ "slices_late": {
+  "one_pos": {
+   "share": 0.746,
+   "diff": -0.00911,
+   "se": 0.00202
+  },
+  "long_M>100": {
+   "share": 0.369,
+   "diff": -0.00883,
+   "se": 0.00232
+  },
+  "pos_is_new_item": {
+   "share": 0.38,
+   "diff": -0.00783,
+   "se": 0.00265
+  }
+ },
+ "minutes": 0.8
+}

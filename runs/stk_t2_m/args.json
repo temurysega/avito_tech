@@ -1,0 +1,17 @@
+{
+  "name": "stk_t2_m",
+  "runs": [
+    "t2_s0"
+  ],
+  "extra_runs": [
+    "matched_full_v1"
+  ],
+  "no_core": true,
+  "feats": "all",
+  "folds": 5,
+  "lr": 0.03,
+  "leaves": 31,
+  "min_leaf": 100,
+  "seed": 0,
+  "threads": 22
+}

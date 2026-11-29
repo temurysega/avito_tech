@@ -1,0 +1,24 @@
+{
+  "args": {
+    "run": "t2_s0",
+    "name": "t2_s0_ftt_lr1",
+    "val": "val_h256",
+    "test": "test_h256",
+    "folds": 5,
+    "seeds": 1,
+    "epochs": 2,
+    "lr_adam": 5e-05,
+    "lr_muon": 0.001,
+    "batch": 48,
+    "tokens": 6000,
+    "ckpt": "model.pt",
+    "time_check": true
+  },
+  "source": "t2_s0",
+  "best": {
+    "ndcg": 0.382909267010127,
+    "ndcg@30": 0.328171564362227,
+    "ndcg@10": 0.2591602076338143
+  },
+  "note": "trained on early, evaluated on late"
+}
