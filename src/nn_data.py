@@ -80,10 +80,19 @@ def pack(split, stride=1, hmax=H_MAX):
           f"t={time.time() - t0:.0f}s -> {out}", flush=True)
 
 
-def load(name, mmap=False):
-    """mmap=True: массивы не копируются в RAM процесса (несколько процессов на одной машине делят page cache)."""
+def load(name, mmap=False, cx_file=None):
+    """mmap=True: массивы не копируются в RAM процесса (несколько процессов на одной машине делят page cache).
+    cx_file: подменить признаки популярности c_x вариантом из nn_cache/<name>/alt/<cx_file>.npy."""
     d = CACHE / name
-    return {p.stem: np.load(p, mmap_mode="r" if mmap else None) for p in d.glob("*.npy")}
+    D = {p.stem: np.load(p, mmap_mode="r" if mmap else None) for p in d.glob("*.npy")}
+    return with_cx(D, name, cx_file, mmap)
+
+
+def with_cx(D, name, cx_file, mmap=False):
+    if cx_file:
+        D = dict(D)
+        D["c_x"] = np.load(CACHE / name / "alt" / f"{cx_file}.npy", mmap_mode="r" if mmap else None)
+    return D
 
 
 if __name__ == "__main__":

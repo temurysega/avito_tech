@@ -339,6 +339,19 @@ def targets(b, teacher_w, aux_tau):
     return t, keep, ta
 
 
+def match_logw(b, mix, tau):
+    """log-веса негативов в softmax клик-лосса: (1-mix) равномерно + mix пропорционально близости к позиции ближайшей покупки.
+    Средний вес негатива = 1 (масштаб лосса сохраняется), у покупок вес 1."""
+    pos, y, m = b["c_pos"].float(), b["c_y"] > 0, b["c_mask"]
+    pp = torch.where(y, pos, torch.full_like(pos, 1e4))
+    d = (pos.unsqueeze(-1) - pp.unsqueeze(-2)).abs().amin(-1)
+    neg = (~y) & m
+    near = torch.exp(-d / tau) * neg
+    nneg = neg.sum(-1, keepdim=True).clamp(min=1).float()
+    w = (1 - mix) + mix * nneg * near / near.sum(-1, keepdim=True).clamp(min=1e-9)
+    return torch.where(neg, torch.log(w.clamp(min=1e-6)), torch.zeros_like(w))
+
+
 def approx_ndcg_loss(s, y, mask, tau=1.0):
     """1 - ApproxNDCG: ранг кандидата заменён гладкой суммой сигмоид попарных разностей score."""
     s = s.float().masked_fill(~mask, -1e4)
@@ -393,6 +406,7 @@ def main():
     ap.add_argument("--dup", action="store_true", help="признаки почти-дубликатов внутри ленты")
     ap.add_argument("--pal", action="store_true", help="поправка на позицию показа в train: logit = rel + b(pos), на инференсе только rel")
     ap.add_argument("--cx", action="store_true", help="готовые признаки популярности nn_cache/*/c_x.npy (src/pop_feats.py)")
+    ap.add_argument("--cx-file", default=None, help="другой вариант популярности: nn_cache/<split>/alt/<имя>.npy (например c_x_causal3)")
     ap.add_argument("--epochs", type=float, default=2)
     ap.add_argument("--batch", type=int, default=64, help="лент в батче")
     ap.add_argument("--tokens", type=int, default=6000, help="максимум кандидатов (с паддингом) в батче")
@@ -411,6 +425,9 @@ def main():
     ap.add_argument("--approx-tau", type=float, default=1.0)
     ap.add_argument("--crop", type=float, default=0.0, help="аугментация: доля негативов, случайно убираемых из ленты при обучении")
     ap.add_argument("--ls", type=float, default=0.0, help="сглаживание целевого распределения по кандидатам ленты")
+    ap.add_argument("--match-mix", type=float, default=0.0,
+                    help="доля массы негативов, переносимая к позициям рядом с покупкой (негативы, сопоставленные по позиции); 0 — выкл.")
+    ap.add_argument("--match-tau", type=float, default=6.0, help="масштаб близости по позиции: вес exp(-|pos - pos_покупки| / tau)")
     ap.add_argument("--dump-train", action="store_true", help="после обучения сохранить логиты на всём train (для учителя)")
     ap.add_argument("--max-feeds", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
@@ -432,11 +449,11 @@ def main():
         print(s, flush=True)
         (out / "train.log").write_text("\n".join(log), encoding="utf-8")
 
-    V = load(a.val)
+    V = load(a.val, cx_file=a.cx_file)
     kv = keys(V)
     fv, yv, tv = kv["feed_id"].to_numpy(), kv["target"].to_numpy(), kv["ts"].to_numpy()
     vstore = Store(V, torch.device("cpu"), a.hist, a.cx)
-    Tr = load(a.train, mmap=a.data_device != "cpu")
+    Tr = load(a.train, mmap=a.data_device != "cpu", cx_file=a.cx_file)
     tstore = Store(Tr, torch.device(a.data_device), a.hist, a.cx)
     if a.teacher:
         tstore.teacher = torch.from_numpy(np.load(RUNS / a.teacher / "train_logits.npy")).to(tstore.dev)
@@ -490,6 +507,8 @@ def main():
                 t = (1 - a.ls) * t + a.ls * b["c_mask"].float() / cnt
             aux_w = a.aux_w0 + (a.aux_w1 - a.aux_w0) * min(1.0, step / max(1, total))
             s_tr = s.float() + model.pos_bias(b["c_pos"].long().clamp(0, 300)).squeeze(-1) if a.pal else s
+            if a.match_mix > 0:  # негативы рядом с покупкой по позиции весят больше: меньше учимся повторять порядок продового ранкера
+                s_tr = s_tr.float() + match_logw(b, a.match_mix, a.match_tau)
             loss = (listwise(s_tr, t, b["c_mask"])[keep].mean() + aux_w * listwise(sa, ta, b["c_mask"]).mean())
             if a.approx_w > 0:
                 loss = loss + a.approx_w * approx_ndcg_loss(s, b["c_y"], b["c_mask"], a.approx_tau)
@@ -546,7 +565,7 @@ def main():
                 break
         ep += 1
     model.load_state_dict(torch.load(out / "model.pt", weights_only=True))
-    Te = load(a.test)
+    Te = load(a.test, cx_file=a.cx_file)
     pt = predict(model, Store(Te, torch.device("cpu"), a.hist, a.cx), dev, amp_dtype, a.batch, a.tokens)
     keys(Te).select("feed_id", "item_id").with_columns(pred=pl.Series(pt)).write_parquet(out / "test_pred.parquet")
     if a.dump_train:

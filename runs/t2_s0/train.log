@@ -1,0 +1,5 @@
+train feeds=3151208 cands=246745836 data on cuda; val feeds=14423; amp=torch.bfloat16
+params=1,611,086 (muon 1,491,456)
+steps/epoch=29280 total=292800
+{"all": 0.37873, "early": 0.37763, "late": 0.37993, "pub30": 0.38406, "priv70": 0.37644, "late@30": 0.32355, "step": 29280, "epoch": 1.0, "loss": 5.7886, "minutes": 20.3}
+{"all": 0.38023, "early": 0.37934, "late": 0.38119, "pub30": 0.38654, "priv70": 0.37752, "late@30": 0.32556, "step": 58560, "epoch": 2.0, "loss": 5.6064, "minutes": 40.5}

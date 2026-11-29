@@ -8,6 +8,7 @@
 этой же ленты — это утечка. Анонимные пользователи (user_id = 0) не связываются между лентами.
 
 Выход: nn_cache/<split>_h256/c_x.npy, float16 (число кандидатов, 6), в порядке кандидатов nn_cache.
+С --causal окно — только строго более ранние дни [d-W, d-1] (никаких снимков из будущего) → alt/c_x_causal<W>.npy.
 
     python -I src/pop_feats.py --window 2
 """
@@ -81,6 +82,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--window", type=int, default=2)
     ap.add_argument("--train-rate", type=float, default=0.027, help="доля пользователей train в пуле счётчиков (плотность как в test)")
+    ap.add_argument("--causal", action="store_true",
+                    help="только строго более ранние дни [d-W, d-1] (без будущего); пишет nn_cache/<split>_h256/alt/c_x_causal<W>.npy")
+    ap.add_argument("--splits", nargs="+", default=list(SPLITS))
     a = ap.parse_args()
     t0 = time.time()
     H, C, D = build_tables(a.train_rate)
@@ -117,7 +121,7 @@ def main():
     del th, tc, oh, oc
     print(f"keys sorted t={time.time() - t0:.0f}s", flush=True)
 
-    for s in SPLITS:
+    for s in a.splits:
         # кандидаты в порядке nn_cache: части parquet в том же порядке, explode сохраняет порядок
         out, items = [], []
         for f in sorted((DATA / s / "impressions").glob("*.parquet")):
@@ -131,7 +135,7 @@ def main():
             expo_c = np.zeros(len(item))
             snaps = np.zeros(len(item))
             feeds = np.zeros(len(item))
-            for w in range(-a.window, a.window + 1):
+            for w in (range(-a.window, 0) if a.causal else range(-a.window, a.window + 1)):
                 q2 = (item << 8) | (dd + w)
                 q3 = (hu << 8) | (dd + w)
                 hist_c += lookup(kh, vh, q2) - lookup(koh, voh, q3)
@@ -146,6 +150,9 @@ def main():
             out.append(x.astype(np.float16))
         X = np.concatenate(out)
         dst = CACHE / f"{s}_h256" / "c_x.npy"
+        if a.causal:  # отдельная папка: nn_data.load читает только *.npy верхнего уровня
+            (CACHE / f"{s}_h256" / "alt").mkdir(exist_ok=True)
+            dst = CACHE / f"{s}_h256" / "alt" / f"c_x_causal{a.window}.npy"
         ref = np.load(CACHE / f"{s}_h256" / "c_item.npy", mmap_mode="r")
         assert len(X) == len(ref) and np.array_equal(np.concatenate(items), ref), f"{s}: порядок кандидатов не совпал с nn_cache"
         np.save(dst, X)

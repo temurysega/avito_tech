@@ -50,13 +50,13 @@ def main():
     snapshot(out, a)
     t0 = time.time()
 
-    V = load(a.val)
+    V = load(a.val, cx_file=src.get("cx_file"))
     kv = keys(V)
     use_cx = bool(src.get("cx", False))
     vstore = Store(V, torch.device("cpu"), src["hist"], use_cx)
     n_cx = int(vstore.c_x.shape[1]) if vstore.c_x is not None else 0
     if not a.time_check:
-        Te = load(a.test)
+        Te = load(a.test, cx_file=src.get("cx_file"))
         tstore = Store(Te, torch.device("cpu"), src["hist"], use_cx)
     # фолды по пользователям (user_id берём из исходных parquet val)
     u = pl.read_parquet(sorted((DATA / "val" / "impressions").glob("*.parquet")), columns=["feed_id", "user_id"])
