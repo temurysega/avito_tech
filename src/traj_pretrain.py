@@ -206,6 +206,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--train", default="train_h256")
     ap.add_argument("--stride", type=int, default=1, help="шаг частей train при чтении user_id (как при упаковке кэша)")
+    ap.add_argument("--export-only", action="store_true", help="не учить: взять runs/<name>/enc_A.pt и enc_B.pt и только посчитать c_traj")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     out = RUNS / a.name
@@ -237,6 +238,11 @@ def main():
     log(f"train: лент {len(uid)}, пользователей с историей ≥3: {len(seqs)}; половины {np.bincount(fold_u).tolist()} ({time.time() - t0:.0f}s)")
     models = []
     for f in (0, 1):
+        if a.export_only:
+            m = TrajEncoder(a.d, a.layers, a.heads).to(dev)
+            m.load_state_dict(torch.load(out / f"enc_{'AB'[f]}.pt", weights_only=True, map_location=dev))
+            models.append(m)
+            continue
         log(f"энкодер {'AB'[f]}: учится на половине {f}")
         m = train_fold(H, seqs[fold_u == f], a, dev, log)
         torch.save(m.state_dict(), out / f"enc_{'AB'[f]}.pt")
