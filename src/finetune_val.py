@@ -18,7 +18,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).parent))
 from nn_data import load  # noqa: E402
 from protocol import report as proto_report, split_masks  # noqa: E402
-from ranker2 import RUNS, Muon, Ranker2, Store, keys, listwise, make_batches, predict, prefetch, split_params  # noqa: E402
+from ranker2 import RUNS, Muon, build_model, Store, keys, listwise, make_batches, predict, prefetch, split_params  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "competition"
 
@@ -70,8 +70,7 @@ def main():
     for seed in range(a.seeds):
         for k in range(1 if a.time_check else a.folds):
             torch.manual_seed(1000 * seed + k)
-            model = Ranker2(src["d"], src["heads"], src["blocks"], src["hist_layers"], src["topk"], src["hist"], src["drop"],
-                            dup=src.get("dup", False), n_cx=n_cx, pal=src.get("pal", False)).to(dev)
+            model = build_model(src, n_cx).to(dev)
             model.load_state_dict(torch.load(RUNS / a.run / a.ckpt, weights_only=True))
             mu, ad = split_params(model)
             opt_m, opt_a = Muon(mu, lr=a.lr_muon), torch.optim.AdamW(ad, lr=a.lr_adam, weight_decay=0.01)

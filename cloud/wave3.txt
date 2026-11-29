@@ -1,0 +1,14 @@
+# Волна 3 — проверки эксперта от одного контроля w2_combo (C = --dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4), сид 0, 2 эпохи.
+# Выбор чекпойнта — по early (22.09), сравнение один раз по late (24.09).
+w3_feednorm|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --feed-norm
+w3_retdiff|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --ret-diff
+w3_auxcool|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --aux-tau 10 --aux-sched cool
+w3_feedrel|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --feed-rel
+w3_auxcool_mask|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --aux-tau 10 --aux-sched cool --aux-mask-contig
+# пара «популярность в нейросети да/нет» (эксперт просил прочитать её первой) и остальное из раунда 2 волны 2
+w2_combo_nocx|--dup --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4
+w2_combo_wide|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --d 256 --blocks 3
+w2_combo_noema|--dup --cx --lr-muon 0.005 --lr-adam 3e-4
+w2_combo_topk32|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --topk 32
+w2_noaux|--dup --aux-w0 0 --aux-w1 0
+w2_combo_lr0125|--dup --cx --ema 0.999 --lr-muon 0.0025 --lr-adam 1.5e-4

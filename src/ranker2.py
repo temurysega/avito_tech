@@ -203,14 +203,51 @@ class Retrieval(nn.Module):
         return c + g * r
 
 
-class Ranker2(nn.Module):
-    def __init__(self, d=192, heads=4, blocks=2, hist_layers=1, topk=16, h_use=256, drop=0.1, n_num=12, dup=False, n_cx=0, pal=False):
+class RetrievalDiff(nn.Module):
+    """Пары «кандидат — одно из top-k похожих событий истории»: в небольшой MLP идёт разность их проекций (общий слой 128→p)
+    плюс тип, источник и давность события и косинус — одно и то же прошлое действие по-разному влияет на похожих кандидатов.
+    Есть «пустой» вариант выбора (ни одно событие не подходит); выход инициализирован нулём — на старте модель = контроль."""
+
+    def __init__(self, d, k, h_use, p=64):
         super().__init__()
-        self.h_use, self.dup, self.n_cx = h_use, dup, n_cx
+        self.k = k
+        self.proj = nn.Linear(128, p)
+        self.et_embed, self.es_embed, self.rec_embed = nn.Embedding(16, p), nn.Embedding(32, p), nn.Embedding(h_use, p)
+        self.mlp = nn.Sequential(nn.Linear(p + 1, d), nn.GELU(), nn.Linear(d, d))
+        self.score = nn.Linear(d, 1)
+        self.null = nn.Parameter(torch.zeros(1))
+        self.out = nn.Linear(d, d)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, cv, hv, S, b):
+        B, M, _ = cv.shape
+        H = hv.shape[1]
+        k = min(self.k, H)
+        top_s, top_i = S.topk(k, dim=-1)
+        valid = top_s > -1.5
+        flat = (top_i + (torch.arange(B, device=cv.device) * H)[:, None, None]).reshape(-1)
+        kh = self.proj(hv).reshape(B * H, -1)[flat].view(B, M, k, -1)
+        et = b["h_et"].long().clamp(0, 15).reshape(-1)[flat].view(B, M, k)
+        es = b["h_es"].long().clamp(0, 31).reshape(-1)[flat].view(B, M, k)
+        pair = (self.proj(cv)[:, :, None, :] - kh + self.et_embed(et) + self.es_embed(es)
+                + self.rec_embed(top_i.clamp(max=self.rec_embed.num_embeddings - 1)))
+        h = self.mlp(torch.cat([pair, top_s.clamp(min=-1)[..., None].to(pair.dtype)], -1))
+        logit = self.score(h).squeeze(-1).float().masked_fill(~valid, NEG)
+        logit = torch.cat([logit, self.null.float().expand(B, M, 1)], -1)  # последний вариант — «ничего не брать»
+        w = torch.softmax(logit, -1)[..., :k].to(h.dtype)
+        return self.out(torch.einsum("bmk,bmkd->bmd", w, h))
+
+
+class Ranker2(nn.Module):
+    def __init__(self, d=192, heads=4, blocks=2, hist_layers=1, topk=16, h_use=256, drop=0.1, n_num=12, dup=False, n_cx=0, pal=False,
+                 ret_diff=False, feed_rel=False):
+        super().__init__()
+        self.h_use, self.dup, self.n_cx, self.feed_rel = h_use, dup, n_cx, feed_rel
         if pal:  # поправка на позицию показа (только при обучении): logit = rel(x) + b(pos)
             self.pos_bias = nn.Embedding(301, 1)
             nn.init.zeros_(self.pos_bias.weight)
-        n_num = n_num + (6 if dup else 0) + n_cx
+        n_num = n_num + (6 if dup else 0) + n_cx + (22 if feed_rel else 0)
         self.item = nn.Linear(128, d)
         self.user = nn.Linear(128, d)
         self.cat = nn.Embedding(64, d)
@@ -219,6 +256,7 @@ class Ranker2(nn.Module):
         layer = nn.TransformerEncoderLayer(d, heads, 2 * d, drop, batch_first=True, norm_first=True, activation="gelu")
         self.hist_enc = nn.TransformerEncoder(layer, hist_layers, norm=nn.LayerNorm(d), enable_nested_tensor=False)
         self.retr = Retrieval(d, heads, topk)
+        self.rdiff = RetrievalDiff(d, topk, h_use) if ret_diff else None
         self.blocks = nn.ModuleList([Block(d, heads, drop) for _ in range(blocks)])
         self.out_n = nn.LayerNorm(d)
         self.head = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, 1))
@@ -253,6 +291,21 @@ class Ranker2(nn.Module):
                              torch.where(anyn, f5 - best5, 0.0)[..., None], (s_max >= 0.99).float()[..., None]], -1)
         if self.n_cx:
             num = torch.cat([num, b["c_x"].float()], -1)
+        if self.feed_rel:  # место и z-score f1..f5 среди кандидатов ленты; max косинуса к истории по типу действия; та же категория в истории
+            cm = b["c_mask"]
+            m = cm.float()[..., None]
+            fx = b["c_f"].float()
+            cnt = m.sum(1, keepdim=True).clamp(min=1)
+            mu_f = (fx * m).sum(1, keepdim=True) / cnt
+            sd_f = (((fx - mu_f) ** 2) * m).sum(1, keepdim=True).div(cnt).sqrt() + 1e-4
+            fz = ((fx - mu_f) / sd_f).clamp(-6, 6) * m
+            fr = ((fx[:, None, :, :] < fx[:, :, None, :]) & cm[:, None, :, None]).float().sum(2) / cnt
+            et_h = b["h_et"].long()
+            per = torch.stack([S.masked_fill((et_h != t)[:, None, :], -2.0).max(-1).values.clamp(min=-1) for t in range(1, 11)], -1)
+            same = (b["c_cat"].long()[:, :, None] == b["h_cat"].long()[:, None, :]) & hvalid[:, None, :]
+            ccnt = same.sum(-1).float()
+            num = torch.cat([num, fz, fr, per, torch.log1p(ccnt)[..., None],
+                             (ccnt / hvalid.sum(-1, keepdim=True).clamp(min=1).float())[..., None]], -1)
         c = self.item(cv) * b["c_ok"][..., None] + self.cat(b["c_cat"].long().clamp(0, 63)) + self.num(num)
         u = self.user(uv)
         H = b["h_vec"].shape[1]
@@ -262,6 +315,8 @@ class Ranker2(nn.Module):
         mem_pad = torch.cat([torch.zeros_like(b["h_mask"][:, :1]), ~b["h_mask"]], 1)
         mem = self.hist_enc(seq, src_key_padding_mask=mem_pad)
         c = self.retr(c, mem[:, 1:], S)
+        if self.rdiff is not None:
+            c = c + self.rdiff(cv, hv, S, b)
         mem_cos = torch.cat([torch.zeros_like(S[:, :, :1]), S.clamp(min=-1)], -1)
         c_pad = ~b["c_mask"]
         for blk in self.blocks:
@@ -271,6 +326,13 @@ class Ranker2(nn.Module):
         with torch.autocast("cuda", enabled=False):
             z = self.out_n(c.float())
             return self.head(z).squeeze(-1), self.aux(z).squeeze(-1)
+
+
+def build_model(args, n_cx):
+    """Модель по словарю аргументов прогона (report.json / args.json) — для переоценки, дообучения и диагностики."""
+    g = args.get
+    return Ranker2(g("d", 192), g("heads", 4), g("blocks", 2), g("hist_layers", 1), g("topk", 16), g("hist", 256), g("drop", 0.1),
+                   dup=g("dup", False), n_cx=n_cx, pal=g("pal", False), ret_diff=g("ret_diff", False), feed_rel=g("feed_rel", False))
 
 
 # ================================================================ оптимизация
@@ -311,7 +373,8 @@ class Muon(torch.optim.Optimizer):
 def split_params(model):
     muon, adam = [], []
     for name, p in model.named_parameters():
-        if p.ndim == 2 and not name.startswith(("head.", "aux.", "cat.", "et.", "es.", "rec.", "pos_bias.")) and "embed" not in name:
+        if (p.ndim == 2 and not name.startswith(("head.", "aux.", "cat.", "et.", "es.", "rec.", "pos_bias.")) and "embed" not in name
+                and not name.startswith("rdiff.score")):
             muon.append(p)
         else:
             adam.append(p)
@@ -428,6 +491,14 @@ def main():
     ap.add_argument("--match-mix", type=float, default=0.0,
                     help="доля массы негативов, переносимая к позициям рядом с покупкой (негативы, сопоставленные по позиции); 0 — выкл.")
     ap.add_argument("--match-tau", type=float, default=6.0, help="масштаб близости по позиции: вес exp(-|pos - pos_покупки| / tau)")
+    ap.add_argument("--feed-norm", action="store_true",
+                    help="одинаковый вес каждой ленты: сумма лоссов по лентам / среднее число лент на шаг (а не среднее по батчу)")
+    ap.add_argument("--aux-sched", choices=["linear", "cool"], default="linear",
+                    help="linear: вес aux линейно aux-w0→aux-w1 за всё обучение; cool: aux-w0 до затухания lr, затем к aux-w1")
+    ap.add_argument("--aux-mask-contig", action="store_true",
+                    help="aux-голова не учится на лентах без пропусков в позициях (похожи на случайный порядок показа)")
+    ap.add_argument("--ret-diff", action="store_true", help="поиск по истории с разностью векторов кандидата и события (RetrievalDiff)")
+    ap.add_argument("--feed-rel", action="store_true", help="относительные признаки внутри ленты и сходство с историей по типам действий")
     ap.add_argument("--dump-train", action="store_true", help="после обучения сохранить логиты на всём train (для учителя)")
     ap.add_argument("--max-feeds", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
@@ -461,7 +532,7 @@ def main():
     say(f"train feeds={len(tr_idx)} cands={int(tstore.c_len_np.sum())} data on {a.data_device}; val feeds={vstore.n}; amp={amp_dtype}")
 
     n_cx = int(tstore.c_x.shape[1]) if tstore.c_x is not None else 0
-    model = Ranker2(a.d, a.heads, a.blocks, a.hist_layers, a.topk, a.hist, a.drop, dup=a.dup, n_cx=n_cx, pal=a.pal).to(dev)
+    model = build_model(vars(a), n_cx).to(dev)
     mu, ad = split_params(model)
     opt_m = Muon(mu, lr=a.lr_muon, wd=a.wd)
     opt_a = torch.optim.AdamW(ad, lr=a.lr_adam, weight_decay=a.wd)
@@ -474,7 +545,8 @@ def main():
     cool_from = int(total * (1 - a.cooldown))
     lr_mult = lambda s: min(1.0, (s + 1) / warm) * (1.0 if s < cool_from else max(0.0, (total - s) / max(1, total - cool_from)))  # noqa: E731
     eval_at = set(int(total * (i + 1) / a.evals) for i in range(a.evals))
-    say(f"steps/epoch={steps_per_epoch} total={total}")
+    f_ref = len(tr_idx) / max(1, steps_per_epoch)  # среднее число лент на шаг — знаменатель для --feed-norm
+    say(f"steps/epoch={steps_per_epoch} total={total} лент на шаг в среднем={f_ref:.1f}")
     step, best, run_loss, n_loss = 0, (-1.0, None), 0.0, 0
     ep = 0
     params = list(model.parameters())
@@ -505,11 +577,25 @@ def main():
             if a.ls > 0:
                 cnt = b["c_mask"].sum(-1, keepdim=True).clamp(min=1).float()
                 t = (1 - a.ls) * t + a.ls * b["c_mask"].float() / cnt
-            aux_w = a.aux_w0 + (a.aux_w1 - a.aux_w0) * min(1.0, step / max(1, total))
+            if a.aux_sched == "cool":  # постоянный вес до затухания lr, затем линейно к aux-w1
+                aux_w = a.aux_w0 + (a.aux_w1 - a.aux_w0) * max(0.0, (step - cool_from) / max(1, total - cool_from))
+            else:
+                aux_w = a.aux_w0 + (a.aux_w1 - a.aux_w0) * min(1.0, step / max(1, total))
             s_tr = s.float() + model.pos_bias(b["c_pos"].long().clamp(0, 300)).squeeze(-1) if a.pal else s
             if a.match_mix > 0:  # негативы рядом с покупкой по позиции весят больше: меньше учимся повторять порядок продового ранкера
                 s_tr = s_tr.float() + match_logw(b, a.match_mix, a.match_tau)
-            loss = (listwise(s_tr, t, b["c_mask"])[keep].mean() + aux_w * listwise(sa, ta, b["c_mask"]).mean())
+            l_main = listwise(s_tr, t, b["c_mask"])
+            l_aux = listwise(sa, ta, b["c_mask"])
+            w_aux = torch.ones_like(l_aux)
+            if a.aux_mask_contig:  # ленты без пропусков в позициях: порядок, похоже, случайный — продовый порядок там не учим
+                pz = b["c_pos"].float()
+                pmin = pz.masked_fill(~b["c_mask"], 1e9).amin(-1)
+                pmax = pz.masked_fill(~b["c_mask"], -1.0).amax(-1)
+                w_aux = 1.0 - ((pmin == 0) & (pmax == b["c_mask"].sum(-1).float() - 1)).float()
+            if a.feed_norm:  # каждая лента весит одинаково, сколько бы лент ни поместилось в батч
+                loss = (l_main * keep).sum() / f_ref + aux_w * (l_aux * w_aux).sum() / f_ref
+            else:
+                loss = l_main[keep].mean() + aux_w * (l_aux * w_aux).sum() / w_aux.sum().clamp(min=1)
             if a.approx_w > 0:
                 loss = loss + a.approx_w * approx_ndcg_loss(s, b["c_y"], b["c_mask"], a.approx_tau)
             if not torch.isfinite(loss):

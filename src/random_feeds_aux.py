@@ -16,7 +16,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 from nn_data import load  # noqa: E402
-from ranker2 import RUNS, Ranker2, Store, make_batches, prefetch  # noqa: E402
+from ranker2 import RUNS, build_model, Store, make_batches, prefetch  # noqa: E402
 from reeval import run_args  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,8 +49,7 @@ def main():
     store = Store(T, torch.device("cpu"), args["hist"], bool(args.get("cx", False)))
     n_cx = int(store.c_x.shape[1]) if store.c_x is not None else 0
     dev = torch.device("cuda")
-    model = Ranker2(args["d"], args["heads"], args["blocks"], args["hist_layers"], args["topk"], args["hist"], args["drop"],
-                    dup=args.get("dup", False), n_cx=n_cx, pal=args.get("pal", False)).to(dev)
+    model = build_model(args, n_cx).to(dev)
     model.load_state_dict(torch.load(RUNS / a.run / a.ckpt, weights_only=True, map_location=dev))
     model.eval()
     idx = np.arange(0, store.n, max(1, store.n // a.feeds))[: a.feeds]

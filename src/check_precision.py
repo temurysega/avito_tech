@@ -20,7 +20,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).parent))
 from nn_data import load  # noqa: E402
 from protocol import report  # noqa: E402
-from ranker2 import RUNS, Ranker2, Store, keys, make_batches, prefetch  # noqa: E402
+from ranker2 import RUNS, build_model, Store, keys, make_batches, prefetch  # noqa: E402
 
 
 @torch.no_grad()
@@ -63,8 +63,7 @@ def main():
             args = {"d": 192, "heads": 4, "blocks": 2, "hist_layers": 1, "topk": 16, "hist": 256, "drop": 0.1, "dup": True}
         store = Store(V, torch.device("cpu"), args["hist"], args.get("cx", False))
         n_cx = int(store.c_x.shape[1]) if store.c_x is not None else 0
-        model = Ranker2(args["d"], args["heads"], args["blocks"], args["hist_layers"], args["topk"], args["hist"], args["drop"],
-                        dup=args.get("dup", False), n_cx=n_cx, pal=args.get("pal", False)).cuda()
+        model = build_model(args, n_cx).cuda()
         model.load_state_dict(torch.load(RUNS / run / "model.pt", weights_only=True, map_location="cuda"))
         for mode in ("bf16", "fp32head", "fp32"):
             s = scores(model, store, mode)

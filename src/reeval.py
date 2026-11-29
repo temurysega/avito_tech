@@ -22,7 +22,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).parent))
 from nn_data import load, with_cx  # noqa: E402
 from protocol import report  # noqa: E402
-from ranker2 import RUNS, Ranker2, Store, keys, predict  # noqa: E402
+from ranker2 import RUNS, build_model, Store, keys, predict  # noqa: E402
 
 DEFAULT = {"d": 192, "heads": 4, "blocks": 2, "hist_layers": 1, "topk": 16, "hist": 256, "drop": 0.1, "dup": True}
 
@@ -64,8 +64,7 @@ def main():
         cx, cxf = bool(args.get("cx", False)), args.get("cx_file")
         vstore = Store(with_cx(V, a.val, cxf), torch.device("cpu"), args["hist"], cx)
         n_cx = int(vstore.c_x.shape[1]) if vstore.c_x is not None else 0
-        model = Ranker2(args["d"], args["heads"], args["blocks"], args["hist_layers"], args["topk"], args["hist"], args["drop"],
-                        dup=args.get("dup", False), n_cx=n_cx, pal=args.get("pal", False)).to(dev)
+        model = build_model(args, n_cx).to(dev)
         cks = sorted((RUNS / run).glob("model*.pt"), key=ckpt_order)
         if a.only:
             cks = [c for c in cks if c.name == a.only]
