@@ -1,21 +1,19 @@
 #!/usr/bin/env bash
-# Волна скрининга вариантов ранкера v2: bash cloud/screen.sh <файл вариантов> [процессов на GPU=2] [эпох=3]
-# В файле вариантов строка = "имя|аргументы ranker2"; пустые строки и строки с # пропускаются.
-# Все варианты: весь train, одинаковый бюджет эпох и сид — сравнение парное по лентам val (src/wave_report.py).
+# Очередь вариантов ранкера v2 без простоя карт: bash cloud/screen.sh <файл вариантов> [процессов на GPU=3] [эпох=3]
+# Варианты делятся по картам по кругу; на каждой карте работает до N процессов одновременно (xargs -P),
+# и как только один заканчивается, сразу стартует следующий из очереди этой карты.
+# Строка файла: "имя|аргументы ranker2"; пустые строки и строки с # пропускаются; уже готовые варианты (есть report.json) — тоже.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f /venv/main/bin/activate ] && source /venv/main/bin/activate
-FILE="${1:?файл вариантов}"; PER_GPU="${2:-2}"; EPOCHS="${3:-3}"
-NGPU=$(nvidia-smi -L | wc -l); SLOTS=$((NGPU * PER_GPU))
-i=0
-while IFS='|' read -r name args || [ -n "$name" ]; do
-  case "$name" in ""|\#*) continue ;; esac
-  gpu=$((i % NGPU))
-  CUDA_VISIBLE_DEVICES=$gpu nohup python -I src/ranker2.py --name "$name" --seed 0 --train train_h256 --val val_h256 --test test_h256 \
-    --data-device cuda --batch 128 --tokens 16000 --epochs "$EPOCHS" --evals 3 $args > "logs_$name.txt" 2>&1 &
-  echo "started $name on GPU $gpu: $args"
-  i=$((i + 1))
-  if [ $((i % SLOTS)) -eq 0 ]; then wait; fi
-done < "$FILE"
+FILE="${1:?файл вариантов}"; PER_GPU="${2:-3}"; EPOCHS="${3:-3}"
+NGPU=$(nvidia-smi -L | wc -l)
+grep -v -E '^\s*(#|$)' "$FILE" | tr -d '\r' > /tmp/variants.$$
+echo "вариантов: $(wc -l < /tmp/variants.$$), карт: $NGPU, процессов на карту: $PER_GPU, эпох: $EPOCHS"
+for g in $(seq 0 $((NGPU - 1))); do
+  awk -v n="$NGPU" -v g="$g" '(NR - 1) % n == g' /tmp/variants.$$ \
+    | xargs -d '\n' -P "$PER_GPU" -I{} bash cloud/run_variant.sh "$g" "$EPOCHS" "{}" &
+done
 wait
-echo "wave done"
+rm -f /tmp/variants.$$
+echo "волна закончена"
