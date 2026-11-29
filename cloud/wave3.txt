@@ -17,7 +17,5 @@ w3_hstu|--arch hstu --hstu-layers 4 --d 256 --dup --cx --ema 0.999 --lr-muon 0.0
 w3_hllm_pre|--arch hllm --hllm-init pretrained --hllm-hist 64 --lr-llm 5e-5 --dup --cx --lr-muon 0.005 --lr-adam 3e-4 --batch 64 --data-device cpu --max-feeds 150000
 # co-visitation по корзинам эмбеддингов (покрытие 85–89% кандидатов, 99% лент) и признак энкодера траектории
 w3_covis|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --extra-c c_covis_lsh
-# пара «популярность в нейросети да/нет» и EMA (уже запущены)
+# пара «популярность в нейросети да/нет» (уже запущена); ширина и «без EMA» остановлены ради HLLM
 w2_combo_nocx|--dup --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4
-w2_combo_wide|--dup --cx --ema 0.999 --lr-muon 0.005 --lr-adam 3e-4 --d 256 --blocks 3
-w2_combo_noema|--dup --cx --lr-muon 0.005 --lr-adam 3e-4
