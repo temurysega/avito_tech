@@ -470,6 +470,8 @@ def main():
     ap.add_argument("--pal", action="store_true", help="поправка на позицию показа в train: logit = rel + b(pos), на инференсе только rel")
     ap.add_argument("--cx", action="store_true", help="готовые признаки популярности nn_cache/*/c_x.npy (src/pop_feats.py)")
     ap.add_argument("--cx-file", default=None, help="другой вариант популярности: nn_cache/<split>/alt/<имя>.npy (например c_x_causal3)")
+    ap.add_argument("--extra-c", nargs="*", default=None,
+                    help="доп. признаки кандидатов nn_cache/<split>/alt/<имя>.npy, дописываются к популярности (нужен --cx), например c_traj")
     ap.add_argument("--epochs", type=float, default=2)
     ap.add_argument("--batch", type=int, default=64, help="лент в батче")
     ap.add_argument("--tokens", type=int, default=6000, help="максимум кандидатов (с паддингом) в батче")
@@ -520,11 +522,11 @@ def main():
         print(s, flush=True)
         (out / "train.log").write_text("\n".join(log), encoding="utf-8")
 
-    V = load(a.val, cx_file=a.cx_file)
+    V = load(a.val, cx_file=a.cx_file, extra=a.extra_c)
     kv = keys(V)
     fv, yv, tv = kv["feed_id"].to_numpy(), kv["target"].to_numpy(), kv["ts"].to_numpy()
     vstore = Store(V, torch.device("cpu"), a.hist, a.cx)
-    Tr = load(a.train, mmap=a.data_device != "cpu", cx_file=a.cx_file)
+    Tr = load(a.train, mmap=a.data_device != "cpu", cx_file=a.cx_file, extra=a.extra_c)
     tstore = Store(Tr, torch.device(a.data_device), a.hist, a.cx)
     if a.teacher:
         tstore.teacher = torch.from_numpy(np.load(RUNS / a.teacher / "train_logits.npy")).to(tstore.dev)
@@ -651,7 +653,7 @@ def main():
                 break
         ep += 1
     model.load_state_dict(torch.load(out / "model.pt", weights_only=True))
-    Te = load(a.test, cx_file=a.cx_file)
+    Te = load(a.test, cx_file=a.cx_file, extra=a.extra_c)
     pt = predict(model, Store(Te, torch.device("cpu"), a.hist, a.cx), dev, amp_dtype, a.batch, a.tokens)
     keys(Te).select("feed_id", "item_id").with_columns(pred=pl.Series(pt)).write_parquet(out / "test_pred.parquet")
     if a.dump_train:
