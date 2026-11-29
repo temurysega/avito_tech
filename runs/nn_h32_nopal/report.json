@@ -1,0 +1,113 @@
+{
+  "args": {
+    "name": "nn_h32_nopal",
+    "train": "train_s8",
+    "hist": 32,
+    "pal": false,
+    "d": 128,
+    "ctx_layers": 2,
+    "epochs": 3,
+    "batch": 64,
+    "lr": 0.001,
+    "wd": 0.0001,
+    "drop": 0.1,
+    "max_feeds": 0,
+    "seed": 0,
+    "evals_per_epoch": 2
+  },
+  "best": {
+    "all": 0.36151,
+    "early": 0.36125,
+    "late": 0.36179,
+    "pub30": 0.36718,
+    "priv70": 0.35908,
+    "late@30": 0.3012,
+    "step": 24085,
+    "epoch": 3.0,
+    "loss": 4.0174,
+    "bad_steps": 0,
+    "minutes": 14.7
+  },
+  "history": [
+    {
+      "all": 0.35983,
+      "early": 0.35883,
+      "late": 0.36094,
+      "pub30": 0.36626,
+      "priv70": 0.35708,
+      "late@30": 0.29977,
+      "step": 4014,
+      "epoch": 0.5,
+      "loss": 4.0411,
+      "bad_steps": 0,
+      "minutes": 2.6
+    },
+    {
+      "all": 0.36038,
+      "early": 0.35915,
+      "late": 0.36173,
+      "pub30": 0.36429,
+      "priv70": 0.3587,
+      "late@30": 0.30067,
+      "step": 8028,
+      "epoch": 1.0,
+      "loss": 4.036,
+      "bad_steps": 0,
+      "minutes": 5.1
+    },
+    {
+      "all": 0.36087,
+      "early": 0.36069,
+      "late": 0.36107,
+      "pub30": 0.36589,
+      "priv70": 0.35872,
+      "late@30": 0.30057,
+      "step": 12042,
+      "epoch": 1.5,
+      "loss": 4.0214,
+      "bad_steps": 0,
+      "minutes": 7.6
+    },
+    {
+      "all": 0.36144,
+      "early": 0.36104,
+      "late": 0.36187,
+      "pub30": 0.36636,
+      "priv70": 0.35933,
+      "late@30": 0.30123,
+      "step": 16054,
+      "epoch": 2.0,
+      "loss": 4.0175,
+      "bad_steps": 0,
+      "minutes": 10.1
+    },
+    {
+      "all": 0.3614,
+      "early": 0.36092,
+      "late": 0.36192,
+      "pub30": 0.36645,
+      "priv70": 0.35923,
+      "late@30": 0.30103,
+      "step": 20068,
+      "epoch": 2.5,
+      "loss": 4.0083,
+      "bad_steps": 0,
+      "minutes": 12.4
+    },
+    {
+      "all": 0.36151,
+      "early": 0.36125,
+      "late": 0.36179,
+      "pub30": 0.36718,
+      "priv70": 0.35908,
+      "late@30": 0.3012,
+      "step": 24085,
+      "epoch": 3.0,
+      "loss": 4.0174,
+      "bad_steps": 0,
+      "minutes": 14.7
+    }
+  ],
+  "minutes": 14.8,
+  "params": 616961
+}

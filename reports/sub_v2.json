@@ -1,0 +1,1 @@
+{"desc": "z-score бленд p2_tr64_binary_pos_pa ×0.2 + p2_tr64_binary_pos_cv_pa ×0.7 + nn_h32_pal ×0.1 (веса подобраны на early по правилу; nn_h64_pal получил вес 0). Запасной вариант submissions/sub_v2_alt.parquet: LightGBM ×0.6 + nn_h32_pal ×0.4, late 0.3698", "v1_late": "0.3696 (оценка оптимистична: модели v1 останавливались по всему val, включая late)"}

@@ -1,0 +1,2 @@
+C:\Users\alsutem\Desktop\авито\src\leaks2.py:134: DeprecationWarning: `qcut` is deprecated; use `bin_quantiles` or `bin_ranks` instead
+  q = fe2.with_columns(b=pl.col("coec").qcut(5, labels=[str(i) for i in range(5)], allow_duplicates=True)).group_by("b").agg(

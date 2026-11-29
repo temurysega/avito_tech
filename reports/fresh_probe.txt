@@ -1,0 +1,7 @@
+train строк=7738389, val-early строк=727761, деревьев=600
+base                     pos-avg  late=0.36616 (early=0.36760)
+base                     pos=NaN  late=0.36322 (early=0.36595)
+fresh (val-early x3)     pos-avg  late=0.36577 (early=0.46424 — в обучении)  к base(pos-avg) на late: -0.00039 [-0.00264; +0.00199]
+fresh (val-early x3)     pos=NaN  late=0.36538 (early=0.58317 — в обучении)  к base(pos-avg) на late: -0.00078 [-0.00376; +0.00227]
+fresh (val-early x10)    pos-avg  late=0.36374 (early=0.57610 — в обучении)  к base(pos-avg) на late: -0.00242 [-0.00529; +0.00059]
+fresh (val-early x10)    pos=NaN  late=0.36337 (early=0.79677 — в обучении)  к base(pos-avg) на late: -0.00279 [-0.00624; +0.00073]

@@ -1,0 +1,80 @@
+{
+  "args": {
+    "name": "tr16_basic_nopos",
+    "feats": "basic",
+    "use_pos": false,
+    "pos_value": 0.0,
+    "max_parts": null,
+    "train_stride": 32,
+    "neg_frac": 1.0,
+    "objective": "lambdarank",
+    "lr": 0.05,
+    "leaves": 63,
+    "min_leaf": 200,
+    "trunc": 30,
+    "rounds": 3000,
+    "seed": 0,
+    "es": 150,
+    "val_cv": 0,
+    "predict_test": false,
+    "stack": []
+  },
+  "features": [
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "category_id",
+    "u_dot",
+    "u_cos",
+    "emb_missing"
+  ],
+  "train_rows": 7738389,
+  "train_feeds": 98478,
+  "best_iter": 364,
+  "val": {
+    "ndcg": 0.34704019377226625,
+    "ndcg@30": 0.28344226816550716,
+    "ndcg@10": 0.2124075534025822
+  },
+  "importance_gain_top": [
+    [
+      "category_id",
+      125207.2
+    ],
+    [
+      "f4",
+      83792.1
+    ],
+    [
+      "f5",
+      80856.6
+    ],
+    [
+      "f3",
+      78682.5
+    ],
+    [
+      "u_cos",
+      55341.6
+    ],
+    [
+      "f1",
+      53089.0
+    ],
+    [
+      "u_dot",
+      47074.1
+    ],
+    [
+      "f2",
+      47073.3
+    ],
+    [
+      "emb_missing",
+      0.0
+    ]
+  ],
+  "minutes": 1.2
+}

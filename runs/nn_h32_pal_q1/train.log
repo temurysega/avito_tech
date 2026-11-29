@@ -1,0 +1,10 @@
+params=617262 train_feeds=98474 steps/epoch=2006
+{"all": 0.35859, "early": 0.3568, "late": 0.36055, "pub30": 0.36302, "priv70": 0.35669, "late@30": 0.29856, "step": 2006, "epoch": 1.0, "loss": 4.0457, "bad_steps": 0, "minutes": 1.5}
+{"all": 0.35871, "early": 0.35758, "late": 0.35994, "pub30": 0.36467, "priv70": 0.35615, "late@30": 0.29808, "step": 4012, "epoch": 2.0, "loss": 4.0163, "bad_steps": 0, "minutes": 2.7}
+{"all": 0.36013, "early": 0.3586, "late": 0.36181, "pub30": 0.36589, "priv70": 0.35766, "late@30": 0.30082, "step": 6016, "epoch": 3.0, "loss": 4.0064, "bad_steps": 0, "minutes": 3.9}
+{"all": 0.36077, "early": 0.36004, "late": 0.36157, "pub30": 0.36723, "priv70": 0.358, "late@30": 0.30092, "step": 8021, "epoch": 4.0, "loss": 4.0018, "bad_steps": 0, "minutes": 5.1}
+{"all": 0.3611, "early": 0.35995, "late": 0.36235, "pub30": 0.36661, "priv70": 0.35873, "late@30": 0.30184, "step": 10024, "epoch": 5.0, "loss": 3.9953, "bad_steps": 0, "minutes": 6.3}
+{"all": 0.36119, "early": 0.35956, "late": 0.36297, "pub30": 0.36708, "priv70": 0.35866, "late@30": 0.30221, "step": 12029, "epoch": 6.0, "loss": 3.9927, "bad_steps": 0, "minutes": 7.6}
+{"all": 0.36127, "early": 0.36006, "late": 0.36259, "pub30": 0.36738, "priv70": 0.35865, "late@30": 0.30206, "step": 14033, "epoch": 7.0, "loss": 3.9886, "bad_steps": 0, "minutes": 8.8}
+{"all": 0.36079, "early": 0.35925, "late": 0.36248, "pub30": 0.36675, "priv70": 0.35823, "late@30": 0.30192, "step": 16038, "epoch": 8.0, "loss": 3.9871, "bad_steps": 0, "minutes": 10.1}
+BEST {"all": 0.36127, "early": 0.36006, "late": 0.36259, "pub30": 0.36738, "priv70": 0.35865, "late@30": 0.30206, "step": 14033, "epoch": 7.0, "loss": 3.9886, "bad_steps": 0, "minutes": 8.8}

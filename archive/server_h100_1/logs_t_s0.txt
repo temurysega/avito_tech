@@ -1,0 +1,13 @@
+/workspace/avito/src/ranker2.py:44: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).to(device)  # noqa: E731
+train feeds=3151208 cands=246745836 data on cuda; val feeds=14423; amp=torch.bfloat16
+params=1,609,934 (muon 1,490,304)
+steps/epoch=29280 total=292800
+/venv/main/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+/workspace/avito/src/ranker2.py:464: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  run_loss += float(loss)
+{"all": 0.36981, "early": 0.36928, "late": 0.37039, "pub30": 0.37768, "priv70": 0.36644, "late@30": 0.31213, "step": 29280, "epoch": 1.0, "loss": 5.8239, "minutes": 20.0}
+{"all": 0.36381, "early": 0.3634, "late": 0.36426, "pub30": 0.36913, "priv70": 0.36153, "late@30": 0.30396, "step": 58560, "epoch": 2.0, "loss": 5.6865, "minutes": 39.6}
+{"all": 0.325, "early": 0.32582, "late": 0.3241, "pub30": 0.33096, "priv70": 0.32245, "late@30": 0.25492, "step": 87840, "epoch": 3.0, "loss": 5.5835, "minutes": 59.3}

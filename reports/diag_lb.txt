@@ -1,0 +1,16 @@
+[val] rows=1389971 spearman(pred,h_max_last8)=0.605 spearman(pred,f1)=0.594 emb_missing=0.0002 h_max_last8 null=0.0000 mean f1=0.399
+[test] rows=2904806 spearman(pred,h_max_last8)=0.613 spearman(pred,f1)=0.604 emb_missing=0.0002 h_max_last8 null=0.0000 mean f1=0.396
+[test] spearman(sub_v1 score, h_max_last8) = 0.636
+      val: feeds=14423 M med=67 mean=96.4 share M<=20=0.187 M>=200=0.162 | H mean=173.3 H<=10=0.036
+ test_pub: feeds=8580 M med=73 mean=103.6 share M<=20=0.166 M>=200=0.188 | H mean=174.7 H<=10=0.030
+test_priv: feeds=20015 M med=71 mean=100.7 share M<=20=0.173 M>=200=0.178 | H mean=173.6 H<=10=0.029
+
+val v1-like NDCG: plain=0.3695  reweighted to test_pub M-mix=0.3614
+val random NDCG:  plain=0.2896  reweighted=0.2829
+NDCG by M bucket (val, v1-like): [5,10): 0.665 (val 0.072 / pub 0.063); [10,20): 0.521 (val 0.104 / pub 0.095); [20,40): 0.419 (val 0.174 / pub 0.163); [40,70): 0.355 (val 0.160 / pub 0.166); [70,100): 0.318 (val 0.118 / pub 0.111); [100,150): 0.293 (val 0.129 / pub 0.128); [150,200): 0.262 (val 0.080 / pub 0.086); [200,250): 0.251 (val 0.064 / pub 0.071); [250,301): 0.254 (val 0.097 / pub 0.117)
+day 20718: feeds=7542 NDCG=0.3692 random=0.2886 lift=0.0806
+day 20720: feeds=6878 NDCG=0.3699 random=0.2908 lift=0.0791
+MSK hours 00-06: feeds=1329 NDCG=0.3580 random=0.2833
+MSK hours 06-12: feeds=4472 NDCG=0.3710 random=0.2911
+MSK hours 12-18: feeds=5008 NDCG=0.3797 random=0.2974
+MSK hours 18-24: feeds=3614 NDCG=0.3578 random=0.2794

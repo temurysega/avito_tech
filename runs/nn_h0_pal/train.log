@@ -1,0 +1,8 @@
+params=341294 train_feeds=393896 steps/epoch=8028
+{"all": 0.3541, "early": 0.35313, "late": 0.35517, "pub30": 0.3593, "priv70": 0.35188, "late@30": 0.29223, "step": 4014, "epoch": 0.5, "loss": 4.0407, "bad_steps": 0, "minutes": 1.9}
+{"all": 0.35402, "early": 0.35247, "late": 0.35572, "pub30": 0.35948, "priv70": 0.35167, "late@30": 0.29277, "step": 8028, "epoch": 1.0, "loss": 4.0284, "bad_steps": 0, "minutes": 3.6}
+{"all": 0.35416, "early": 0.3534, "late": 0.35499, "pub30": 0.35935, "priv70": 0.35193, "late@30": 0.29326, "step": 12042, "epoch": 1.5, "loss": 4.0142, "bad_steps": 0, "minutes": 5.4}
+{"all": 0.35542, "early": 0.35492, "late": 0.35596, "pub30": 0.36117, "priv70": 0.35295, "late@30": 0.29398, "step": 16054, "epoch": 2.0, "loss": 4.0086, "bad_steps": 0, "minutes": 7.1}
+{"all": 0.35549, "early": 0.35431, "late": 0.35678, "pub30": 0.36033, "priv70": 0.35341, "late@30": 0.29449, "step": 20068, "epoch": 2.5, "loss": 3.9988, "bad_steps": 0, "minutes": 8.9}
+{"all": 0.35543, "early": 0.35408, "late": 0.35691, "pub30": 0.36033, "priv70": 0.35332, "late@30": 0.29463, "step": 24085, "epoch": 3.0, "loss": 4.0057, "bad_steps": 0, "minutes": 10.6}
+BEST {"all": 0.35542, "early": 0.35492, "late": 0.35596, "pub30": 0.36117, "priv70": 0.35295, "late@30": 0.29398, "step": 16054, "epoch": 2.0, "loss": 4.0086, "bad_steps": 0, "minutes": 7.1}

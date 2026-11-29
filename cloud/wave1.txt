@@ -1,0 +1,10 @@
+# Волна 1: что из рецепта и сверх него даёт прирост. Все — 3 эпохи на всём train, почти-дубликаты включены.
+w1_base|--dup
+w1_cx|--dup --cx
+w1_ema|--dup --ema 0.999
+w1_approx|--dup --approx-w 0.5
+w1_crop|--dup --crop 0.3
+w1_ls|--dup --ls 0.05
+w1_wide|--dup --d 256 --blocks 3
+w1_noaux|--dup --aux-w0 0 --aux-w1 0
+w1_lr05|--dup --lr-muon 0.01 --lr-adam 5e-4

@@ -1,0 +1,6 @@
+date,file,public_ndcg,val_estimate,how_built,description
+2026-11-28,submissions/sub_v1_blend3.parquet,0.3605430403,0.3695 (all val; valcv OOF вместо valfull),src/predict.py blend sub_v1_blend3 tr64_all_binary_pos tr64_all_xendcg valfull_all,LightGBM binary+pos и rank_xendcg на 64/512 частях train + LightGBM на всём val (3 сида)
+2026-11-29,submissions/sub_v2.parquet,0.3587296252,0.3702 (late),src/predict.py blend sub_v2 p2_tr64_binary_pos_pa p2_tr64_binary_pos_cv_pa nn_h32_pal --weights 0.2 0.7 0.1,LightGBM с усреднением по pos + LightGBM с совместными просмотрами + нейросеть; хуже v1 из-за несовпадения покрытия co-vis в train и test
+2026-11-29,submissions/sub_v3.parquet,0.361256681,0.3730 (late; v1 + 0.0031),src/build_v3.py,v1 + активность объявления в историях других лент (w 0.1) + утечка поздних лент (w 2.0) + нейросеть (w 0.3)
+,submissions/sub_v2_alt.parquet,не отправлялся,0.3698 (late),src/predict.py blend sub_v2_alt p2_tr64_binary_pos_pa nn_h32_pal --weights 0.6 0.4,запасной к v2
+,submissions/sub_v3_safe.parquet,не отправлялся,v1 + 0.0007 (late),src/build_v3.py,v1 + нейросеть (w 0.1) без событий из будущего

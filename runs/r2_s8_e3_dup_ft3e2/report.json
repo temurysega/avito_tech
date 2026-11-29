@@ -1,0 +1,25 @@
+{
+  "args": {
+    "run": "r2_s8_e3_dup",
+    "name": "r2_s8_e3_dup_ft3e2",
+    "val": "val_h256",
+    "test": "test_h256",
+    "folds": 3,
+    "seeds": 1,
+    "epochs": 2,
+    "lr_adam": 0.0002,
+    "lr_muon": 0.004,
+    "batch": 40,
+    "tokens": 4500
+  },
+  "source": "r2_s8_e3_dup",
+  "best": {
+    "all": 0.36824,
+    "early": 0.36858,
+    "late": 0.36786,
+    "pub30": 0.37597,
+    "priv70": 0.36492,
+    "late@30": 0.30986
+  },
+  "note": "val = OOF по фолдам пользователей"
+}

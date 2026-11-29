@@ -1,0 +1,50 @@
+{
+ "ref": "p2_tr16_binary_pos",
+ "ref_proto": {
+  "all": 0.3671,
+  "early": 0.36754,
+  "late": 0.36662,
+  "pub30": 0.37363,
+  "priv70": 0.3643,
+  "late@30": 0.30659
+ },
+ "runs": {
+  "p2_tr16_binary_pos_cv": {
+   "proto": {
+    "all": 0.36732,
+    "early": 0.36833,
+    "late": 0.36621,
+    "pub30": 0.3757,
+    "priv70": 0.36372,
+    "late@30": 0.3061
+   },
+   "paired_late_vs_ref": {
+    "diff": -0.00041,
+    "ci95": [
+     -0.00326,
+     0.00248
+    ],
+    "se": 0.00154,
+    "n_feeds": 6880
+   },
+   "slices_late_vs_ref": {
+    "one_pos": {
+     "share": 0.746,
+     "diff": 0.00066,
+     "se": 0.00193
+    },
+    "long_M>100": {
+     "share": 0.369,
+     "diff": -0.00345,
+     "se": 0.00186
+    },
+    "pos_is_new_item": {
+     "share": 0.38,
+     "diff": 0.00388,
+     "se": 0.00265
+    }
+   }
+  }
+ },
+ "blend": null
+}

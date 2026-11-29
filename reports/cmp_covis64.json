@@ -1,0 +1,50 @@
+{
+ "ref": "p2_tr64_binary_pos_pa",
+ "ref_proto": {
+  "all": 0.3691,
+  "early": 0.36943,
+  "late": 0.36873,
+  "pub30": 0.37601,
+  "priv70": 0.36613,
+  "late@30": 0.30944
+ },
+ "runs": {
+  "p2_tr64_binary_pos_cv_pa": {
+   "proto": {
+    "all": 0.36985,
+    "early": 0.37106,
+    "late": 0.36851,
+    "pub30": 0.3785,
+    "priv70": 0.36613,
+    "late@30": 0.30916
+   },
+   "paired_late_vs_ref": {
+    "diff": -0.00022,
+    "ci95": [
+     -0.00267,
+     0.00226
+    ],
+    "se": 0.00128,
+    "n_feeds": 6880
+   },
+   "slices_late_vs_ref": {
+    "one_pos": {
+     "share": 0.746,
+     "diff": -0.00029,
+     "se": 0.0016
+    },
+    "long_M>100": {
+     "share": 0.369,
+     "diff": -0.00353,
+     "se": 0.00174
+    },
+    "pos_is_new_item": {
+     "share": 0.38,
+     "diff": -0.00321,
+     "se": 0.00206
+    }
+   }
+  }
+ },
+ "blend": null
+}

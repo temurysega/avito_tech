@@ -1,0 +1,2 @@
+C:\Users\alsutem\Desktop\авито\src\leaks1.py:103: DeprecationWarning: `qcut` is deprecated; use `bin_quantiles` or `bin_ranks` instead
+  q = fs.with_columns(b=pl.col("item_id").qcut(10, labels=[str(i) for i in range(10)])).group_by("b").agg(

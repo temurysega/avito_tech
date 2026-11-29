@@ -1,0 +1,8 @@
+  train: hist triples=396,772,845 cand rows=246,745,836 t=7s
+  val: hist triples=1,688,050 cand rows=1,389,971 t=8s
+  test: hist triples=3,367,170 cand rows=2,904,806 t=8s
+tables: hist(item,day)=259,274,399 cand(item,day)=100,461,023 own_hist=401,828,065 own_cand=250,601,761 t=67s
+keys sorted t=274s
+train: saved /workspace/avito/nn_cache/train_h256/c_x.npy shape=(246745836, 6); share hist>0=0.767 expo>0=0.878 mean rate=0.109 t=765s
+val: saved /workspace/avito/nn_cache/val_h256/c_x.npy shape=(1389971, 6); share hist>0=0.098 expo>0=0.210 mean rate=0.058 t=768s
+test: saved /workspace/avito/nn_cache/test_h256/c_x.npy shape=(2904806, 6); share hist>0=0.134 expo>0=0.289 mean rate=0.061 t=774s

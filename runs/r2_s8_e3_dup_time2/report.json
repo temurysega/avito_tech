@@ -1,0 +1,23 @@
+{
+  "args": {
+    "run": "r2_s8_e3_dup",
+    "name": "r2_s8_e3_dup_time2",
+    "val": "val_h256",
+    "test": "test_h256",
+    "folds": 5,
+    "seeds": 1,
+    "epochs": 2,
+    "lr_adam": 0.0002,
+    "lr_muon": 0.004,
+    "batch": 40,
+    "tokens": 4500,
+    "time_check": true
+  },
+  "source": "r2_s8_e3_dup",
+  "best": {
+    "ndcg": 0.36827310293857796,
+    "ndcg@30": 0.3109615943391507,
+    "ndcg@10": 0.24026436718076696
+  },
+  "note": "trained on early, evaluated on late"
+}

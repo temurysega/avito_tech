@@ -1,0 +1,50 @@
+{
+ "ref": "nn_h32_pal",
+ "ref_proto": {
+  "all": 0.36195,
+  "early": 0.361,
+  "late": 0.363,
+  "pub30": 0.36756,
+  "priv70": 0.35955,
+  "late@30": 0.30224
+ },
+ "runs": {
+  "nn_big": {
+   "proto": {
+    "all": 0.36189,
+    "early": 0.36178,
+    "late": 0.362,
+    "pub30": 0.3675,
+    "priv70": 0.35948,
+    "late@30": 0.30144
+   },
+   "paired_late_vs_ref": {
+    "diff": -0.001,
+    "ci95": [
+     -0.00314,
+     0.00108
+    ],
+    "se": 0.00111,
+    "n_feeds": 6880
+   },
+   "slices_late_vs_ref": {
+    "one_pos": {
+     "share": 0.746,
+     "diff": -0.00094,
+     "se": 0.00137
+    },
+    "long_M>100": {
+     "share": 0.369,
+     "diff": -0.00247,
+     "se": 0.00142
+    },
+    "pos_is_new_item": {
+     "share": 0.38,
+     "diff": -0.00449,
+     "se": 0.00209
+    }
+   }
+  }
+ },
+ "blend": null
+}

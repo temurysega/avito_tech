@@ -1,0 +1,101 @@
+== train(8 parts): feeds=49058 users=46892 cand_total=3822964
+   M: min=5 p50=48.0 mean=77.9 p90=212.0 max=299
+   H: min=0 p50=225.0 mean=185.6 zero_share=0.011 full256=0.424
+   ts: [datetime.datetime(2026, 9, 5, 21, 0, 48), datetime.datetime(2026, 9, 19, 21, 0, 48)]
+   positives/feed: mean=1.72 p50=1.0 max=120  pos_rate=0.0221  feeds_with_0_pos=0.000
+   share feeds with exactly 1 pos=0.668
+   user_emb: mean=8.43 std=20.65 norm_mean=248.7 zeros=0.029
+== val: feeds=14423 users=13741 cand_total=1389971
+   M: min=5 p50=67.0 mean=96.4 p90=247.0 max=299
+   H: min=0 p50=191.0 mean=173.3 zero_share=0.013 full256=0.290
+   ts: [datetime.datetime(2026, 9, 21, 21, 0, 48), datetime.datetime(2026, 9, 24, 21, 0, 48)]
+   positives/feed: mean=1.52 p50=1.0 max=97  pos_rate=0.0158  feeds_with_0_pos=0.000
+   share feeds with exactly 1 pos=0.745
+   user_emb: mean=8.61 std=20.75 norm_mean=252.3 zeros=0.015
+== test: feeds=28595 users=27309 cand_total=2904806
+   M: min=5 p50=72.0 mean=101.6 p90=256.0 max=300
+   H: min=0 p50=189.0 mean=173.9 zero_share=0.009 full256=0.288
+   ts: [datetime.datetime(2026, 9, 25, 21, 0, 48), datetime.datetime(2026, 9, 29, 20, 58, 40)]
+   user_emb: mean=8.71 std=20.86 norm_mean=255.5 zeros=0.002
+
+== train CTR by pos bucket (10):
+   pos   0: ctr=0.0609 n=416548
+   pos  10: ctr=0.0353 n=360916
+   pos  20: ctr=0.0259 n=316161
+   pos  30: ctr=0.0217 n=274266
+   pos  40: ctr=0.0195 n=244965
+   pos  50: ctr=0.0173 n=220140
+   pos  60: ctr=0.0162 n=198113
+   pos  70: ctr=0.0149 n=179849
+   pos  80: ctr=0.0143 n=162195
+   pos  90: ctr=0.0131 n=146916
+   pos 100: ctr=0.0122 n=134465
+   pos 110: ctr=0.0115 n=122989
+   pos 120: ctr=0.0112 n=112901
+   pos 130: ctr=0.0103 n=103836
+   pos 140: ctr=0.0103 n=95260
+   pos 150: ctr=0.0100 n=87926
+   pos 160: ctr=0.0098 n=80625
+   pos 170: ctr=0.0092 n=74142
+   pos 180: ctr=0.0094 n=68374
+   pos 190: ctr=0.0090 n=63096
+   pos 200: ctr=0.0085 n=58433
+   pos 210: ctr=0.0080 n=53897
+   pos 220: ctr=0.0078 n=49411
+   pos 230: ctr=0.0090 n=44799
+   pos 240: ctr=0.0085 n=40039
+   pos 250: ctr=0.0101 n=35023
+   pos 260: ctr=0.0099 n=29750
+   pos 270: ctr=0.0107 n=23845
+   pos 280: ctr=0.0159 n=16994
+   pos 290: ctr=0.0358 n=7090
+
+== per-feature global AUC / per-feed NDCG (val) and AUC (train):
+   random NDCG val = 0.2904
+                         f1: AUC val=0.6083 train=0.6181 | NDCG val (+)=0.3279 (-)=0.2402 | nunique=1012226
+                         f2: AUC val=0.5058 train=0.5081 | NDCG val (+)=0.2360 (-)=0.2557 | nunique=215165
+                         f3: AUC val=0.6050 train=0.6221 | NDCG val (+)=0.2518 (-)=0.2360 | nunique=132365
+                         f4: AUC val=0.5404 train=0.4781 | NDCG val (+)=0.2944 (-)=0.2663 | nunique=333480
+                         f5: AUC val=0.5646 train=0.5765 | NDCG val (+)=0.2952 (-)=0.2547 | nunique=1132477
+     item_id__embedding_idx: AUC val=0.4996 train=0.4996 | NDCG val (+)=0.2876 (-)=0.2890 | nunique=1239207
+                    item_id: AUC val=0.5021 train=0.5005 | NDCG val (+)=0.2890 (-)=0.2885 | nunique=1239391
+   -pos as score in train: AUC=0.6798
+   corr(pos,f1) train = -0.023;  f1 quantiles val: [0.018, 0.018, 0.352, 0.873, 0.982] train: [0.018, 0.018, 0.431, 0.891, 0.982]
+   corr(pos,f2) train = 0.005;  f2 quantiles val: [0.0, 0.0, 0.428, 0.899, 0.984] train: [0.0, 0.0, 0.439, 0.89, 0.984]
+   corr(pos,f3) train = -0.049;  f3 quantiles val: [0.016, 0.068, 0.425, 0.887, 0.984] train: [0.016, 0.071, 0.486, 0.902, 0.984]
+   corr(pos,f4) train = 0.071;  f4 quantiles val: [0.016, 0.123, 0.5, 0.891, 0.984] train: [0.016, 0.105, 0.505, 0.903, 0.984]
+   corr(pos,f5) train = -0.025;  f5 quantiles val: [0.0, 0.016, 0.427, 0.891, 0.984] train: [0.0, 0.059, 0.478, 0.898, 0.984]
+
+== embedding_idx vs pos (train): spearman per feed
+   mean spearman=0.000, share>0.99=0.000
+   train rows sorted by pos within feed: share=0.000
+
+== embedding index structure
+   train: idx contiguous per feed share=0.000; feeds ordered by min idx vs file order spearman=0.034
+   train: share feeds hist_min_idx > cand_max_idx = 0.011
+   val: idx contiguous per feed share=0.000; feeds ordered by min idx vs file order spearman=0.006
+   val: share feeds hist_min_idx > cand_max_idx = 0.014
+   test: idx contiguous per feed share=0.000; feeds ordered by min idx vs file order spearman=-0.007
+   test: share feeds hist_min_idx > cand_max_idx = 0.009
+   val target by relative rank of embedding_idx in feed (deciles):
+   [0.0169, 0.0159, 0.016, 0.0159, 0.015, 0.0155, 0.016, 0.016, 0.016, 0.0147]
+   val target by relative rank of item_id in feed (deciles):
+   [0.0169, 0.0153, 0.0161, 0.0157, 0.0156, 0.016, 0.0156, 0.0158, 0.0161, 0.015]
+
+== category: val CTR top-10 categories by volume
+   13:0.020(172743); 2:0.015(155366); 50:0.012(124456); 3:0.016(105386); 6:0.015(79784); 7:0.016(67037); 10:0.016(56736); 15:0.017(49683); 11:0.014(42972); 48:0.016(37415); 23:0.014(34178); 16:0.016(33875)
+
+== history event_type / event_source distribution (val)
+   event_type: 1:1096543; 2:348525; 3:300741; 4:267900; 5:132438; 6:116642; 7:106080; 8:80126; 9:37434; 10:13118
+   event_source: 0:1135724; 1:843848; 2:344509; 3:64634; 4:44530; 5:23124; 7:16840; 6:16373; 8:2529; 9:2256; 10:1660; 11:1315; 12:960; 13:584; 14:140
+   val: share feeds where candidate item is in own history = 0.0000
+   val CTR if candidate category in history: [(False, 0.0066255841094969735, 220207), (True, 0.017545419417933875, 1169764)]
+
+== users overlap
+   val: users=13741, feeds/user mean=1.05, users with >1 feeds=0.002, in train(64 parts)=0.057
+   test: users=27309, feeds/user mean=1.05, users with >1 feeds=0.004, in train(64 parts)=0.057
+   val∩test users = 93
+
+== future-history check (val): candidate appears in history of a LATER feed of same user
+   candidate rows found in later history: 144 of 1389971; target rate among them=0.271 vs base 0.0158
+   by event_type: 1:0.267(135); 10:0.016(61); 4:0.111(9); 3:0.600(5); 7:0.000(2); 5:1.000(2); 6:1.000(2)

@@ -1,0 +1,50 @@
+{
+ "ref": "nn_h32_nopal",
+ "ref_proto": {
+  "all": 0.36151,
+  "early": 0.36125,
+  "late": 0.36179,
+  "pub30": 0.36718,
+  "priv70": 0.35908,
+  "late@30": 0.3012
+ },
+ "runs": {
+  "nn_h32_pal": {
+   "proto": {
+    "all": 0.36195,
+    "early": 0.361,
+    "late": 0.363,
+    "pub30": 0.36756,
+    "priv70": 0.35955,
+    "late@30": 0.30224
+   },
+   "paired_late_vs_ref": {
+    "diff": 0.00121,
+    "ci95": [
+     -0.00024,
+     0.00263
+    ],
+    "se": 0.00071,
+    "n_feeds": 6880
+   },
+   "slices_late_vs_ref": {
+    "one_pos": {
+     "share": 0.746,
+     "diff": 0.00155,
+     "se": 0.00089
+    },
+    "long_M>100": {
+     "share": 0.369,
+     "diff": 0.00081,
+     "se": 0.00097
+    },
+    "pos_is_new_item": {
+     "share": 0.38,
+     "diff": -0.00191,
+     "se": 0.00144
+    }
+   }
+  }
+ },
+ "blend": null
+}

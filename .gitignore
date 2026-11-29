@@ -1,0 +1,26 @@
+# Данные соревнования и тяжёлые кэши — только на диске, не в git
+data/
+competition.zip
+baseline.zip
+baseline_orig/
+sample_submission.parquet
+nn_cache/
+features/
+features_covis/
+features_cx/
+covis/
+
+# Модели, предсказания, логиты и сабмиты (воспроизводятся скриптами; список — reports/submissions.csv)
+*.parquet
+*.npy
+*.pt
+*.cbm
+runs/**/model.txt
+# копии кода внутри запусков дублируют историю git
+runs/**/code/
+
+# Временное
+__pycache__/
+*.pyc
+*.log
+!runs/**/train.log

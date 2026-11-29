@@ -1,0 +1,5 @@
+train feeds=1500 cands=1389971 data on cpu; val feeds=14423; amp=torch.float16
+params=1,608,782 (muon 1,489,152)
+steps/epoch=59 total=59
+{"all": 0.33591, "early": 0.33673, "late": 0.33501, "pub30": 0.34127, "priv70": 0.33361, "late@30": 0.26611, "step": 59, "epoch": 1.0, "loss": 5.6222, "minutes": 0.4}
+BEST {"all": 0.33591, "early": 0.33673, "late": 0.33501, "pub30": 0.34127, "priv70": 0.33361, "late@30": 0.26611, "step": 59, "epoch": 1.0, "loss": 5.6222, "minutes": 0.4}

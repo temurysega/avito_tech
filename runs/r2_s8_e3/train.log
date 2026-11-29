@@ -1,0 +1,10 @@
+train feeds=393896 cands=30877517 data on cpu; val feeds=14423; amp=torch.float16
+params=1,608,782 (muon 1,489,152)
+steps/epoch=9780 total=29340
+{"all": 0.36076, "early": 0.36085, "late": 0.36067, "pub30": 0.3669, "priv70": 0.35813, "late@30": 0.30007, "step": 4890, "epoch": 0.5, "loss": 5.8033, "minutes": 7.5}
+{"all": 0.36054, "early": 0.36134, "late": 0.35967, "pub30": 0.36766, "priv70": 0.35749, "late@30": 0.29792, "step": 9780, "epoch": 1.0, "loss": 5.5621, "minutes": 15.0}
+{"all": 0.35981, "early": 0.35865, "late": 0.36108, "pub30": 0.3659, "priv70": 0.3572, "late@30": 0.30047, "step": 14670, "epoch": 1.5, "loss": 5.2742, "minutes": 23.5}
+{"all": 0.3606, "early": 0.3612, "late": 0.35995, "pub30": 0.36732, "priv70": 0.35772, "late@30": 0.29961, "step": 19560, "epoch": 2.0, "loss": 5.0029, "minutes": 33.7}
+{"all": 0.36221, "early": 0.36219, "late": 0.36224, "pub30": 0.36804, "priv70": 0.35971, "late@30": 0.30186, "step": 24450, "epoch": 2.5, "loss": 4.7282, "minutes": 43.9}
+{"all": 0.36605, "early": 0.36601, "late": 0.36609, "pub30": 0.37124, "priv70": 0.36383, "late@30": 0.30671, "step": 29340, "epoch": 3.0, "loss": 4.4551, "minutes": 53.8}
+BEST {"all": 0.36605, "early": 0.36601, "late": 0.36609, "pub30": 0.37124, "priv70": 0.36383, "late@30": 0.30671, "step": 29340, "epoch": 3.0, "loss": 4.4551, "minutes": 53.8}

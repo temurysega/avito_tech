@@ -1,0 +1,8 @@
+covis train: candidates with link=0.0672  feeds with any link=0.794  mean cv_sum=0.00896
+covis   val: candidates with link=0.0115  feeds with any link=0.435  mean cv_sum=0.00081
+covis  test: candidates with link=0.0087  feeds with any link=0.392  mean cv_sum=0.00063
+covis test public: 0.0093  private: 0.0084
+within-feed spearman p2_tr64_binary_pos_pa vs p2_tr64_binary_pos_cv_pa: val=0.9734 test=0.9748
+within-feed spearman p2_tr64_binary_pos_pa vs nn_h32_pal: val=0.8731 test=0.8753
+within-feed spearman tr64_all_binary_pos vs p2_tr64_binary_pos_pa: val=0.9914 test=0.9918
+within-feed spearman tr64_all_binary_pos vs tr64_all_xendcg: val=0.9259 test=0.9255

@@ -1,0 +1,58 @@
+{
+  "args": {
+    "name": "nn_dbg_valearly",
+    "train": "val_early",
+    "hist": 32,
+    "pal": false,
+    "d": 128,
+    "ctx_layers": 2,
+    "epochs": 3,
+    "batch": 32,
+    "lr": 0.0005,
+    "wd": 0.0001,
+    "drop": 0.1,
+    "max_feeds": 0,
+    "seed": 0,
+    "evals_per_epoch": 1
+  },
+  "best": {
+    "all": 0.35897,
+    "early": 0.36264,
+    "late": 0.35496,
+    "pub30": 0.3677,
+    "priv70": 0.35523,
+    "late@30": 0.29402,
+    "step": 676,
+    "epoch": 2.0,
+    "loss": 3.5408,
+    "minutes": 1.3
+  },
+  "history": [
+    {
+      "all": 0.35473,
+      "early": 0.357,
+      "late": 0.35225,
+      "pub30": 0.36095,
+      "priv70": 0.35207,
+      "late@30": 0.29105,
+      "step": 338,
+      "epoch": 1.0,
+      "loss": 4.3791,
+      "minutes": 0.8
+    },
+    {
+      "all": 0.35897,
+      "early": 0.36264,
+      "late": 0.35496,
+      "pub30": 0.3677,
+      "priv70": 0.35523,
+      "late@30": 0.29402,
+      "step": 676,
+      "epoch": 2.0,
+      "loss": 3.5408,
+      "minutes": 1.3
+    }
+  ],
+  "minutes": 1.9,
+  "params": 616449
+}
